@@ -82,6 +82,12 @@ function 今日の日付() {
 function カードを作る(トピック) {
   const カード = 要素("article", "card");
 
+  // 要約図（図のデータがある日だけ）。作るのは zu.js
+  const 図 = 要約図を作る(トピック.図, トピック.話題名);
+  if (図) {
+    カード.appendChild(図);
+  }
+
   カード.appendChild(要素("h2", null, トピック.見出し));
   カード.appendChild(文章の段落("summary", トピック.要約));
 

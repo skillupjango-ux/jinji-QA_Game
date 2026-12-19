@@ -268,6 +268,297 @@ a {
   line-height: 1.95;
 }
 
+/* 要約図：トピックの頭に出す図。形を作るのは zu.js */
+
+.zu {
+  background: var(--accent-tint);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 20px;
+}
+
+/* 上：いまの段階と、話題名 */
+.zu-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 14px;
+}
+
+.zu-stage {
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 1px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.zu-theme {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* まん中の白い箱（数字・流れ・比較で使う） */
+.zu-box {
+  flex: 1;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.zu-box small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.zu-box.goal {
+  background: var(--sun-tint);
+}
+
+.zu-box.goal small {
+  color: var(--sun-ink);
+}
+
+/* 対比：棒の高さでくらべる */
+.zu-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 36px;
+}
+
+.zu-bar {
+  font-size: 14px;
+  text-align: center;
+}
+
+.zu-bar i {
+  display: block;
+  width: 72px;
+  height: 68px;
+  margin: 0 auto 6px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(var(--accent-bright), var(--accent));
+}
+
+.zu-bar.big i {
+  height: 96px;
+}
+
+.zu-bar.small i {
+  height: 42px;
+  background: #9db6d3;
+}
+
+.zu-bar strong,
+.zu-bar span {
+  display: block;
+}
+
+.zu-bar strong {
+  font-size: 16px;
+}
+
+.zu-caption {
+  margin: 10px 0 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* 数字：大きな数字と10個の点 */
+.zu-numbers {
+  display: flex;
+  gap: 10px;
+}
+
+.zu-big {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.zu-big small {
+  display: inline;
+  font-size: 16px;
+}
+
+.zu-what {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+
+.zu-dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.zu-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d5dde7;
+}
+
+.zu-dots i.on {
+  background: var(--sun);
+}
+
+.zu-base {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink-quiet);
+  text-align: center;
+}
+
+/* 流れ・比較：箱を矢印でつなぐ */
+.zu-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.zu-flow .zu-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.zu-arrow {
+  align-self: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.zu-arrow::before {
+  content: "→";
+}
+
+/* 年表：左に線を引いて、時期の順に並べる */
+.zu-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 6px;
+}
+
+.zu-timeline li {
+  position: relative;
+  padding: 0 0 12px 22px;
+  border-left: 2px solid #b9c7d8;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.zu-timeline li:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.zu-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--accent);
+  box-sizing: border-box;
+}
+
+.zu-timeline li.now::before {
+  background: var(--sun);
+  border-color: var(--sun);
+}
+
+.zu-timeline b,
+.zu-timeline span {
+  display: block;
+}
+
+.zu-timeline b {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.zu-timeline li.now b::after {
+  content: "いまここ";
+  margin-left: 8px;
+  background: var(--sun);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: #3d2600;
+}
+
+/* 焦点：点線の枠で1行 */
+.zu-focus {
+  margin: 12px 0 0;
+  background: #fff;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.zu-focus small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+
+/* 下：人事の目線 */
+.zu-foot {
+  margin: 12px 0 0;
+  background: #fff;
+  border-left: 4px solid var(--sun);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.zu-foot b {
+  margin-right: 8px;
+  font-size: 13px;
+  color: var(--sun-ink);
+}
+
+/* 窓が狭いとき：横に並べた箱を縦に積んで、矢印も下向きにする */
+@media (max-width: 560px) {
+  .zu {
+    padding: 14px 12px;
+  }
+
+  .zu-flow {
+    flex-direction: column;
+  }
+
+  .zu-arrow::before {
+    content: "↓";
+  }
+
+  .zu-bars {
+    gap: 24px;
+  }
+}
+
 .tags {
   list-style: none;
   display: flex;
@@ -951,4 +1242,63 @@ a {
     height: 26px;
     line-height: 26px;
   }
+}
+
+/* 音声のバックナンバー（自分のPCだけの画面）：1日ずつ白いカードにして、再生のつまみと台本を入れる */
+.audio-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.audio-row {
+  background: #fff;
+  border: 1px solid var(--line-box);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  padding: 16px 20px;
+}
+
+.audio-date {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.audio-row audio {
+  display: block;
+  width: 100%;
+}
+
+.audio-script {
+  margin-top: 10px;
+}
+
+.audio-script summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.audio-script-body p {
+  margin: 8px 0;
+  line-height: 1.8;
+}
+
+.audio-script-body .speaker {
+  display: inline-block;
+  min-width: 3.5em;
+  margin-right: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-quiet);
+}
+
+.audio-script-body .line-b .speaker {
+  color: var(--accent);
+}
+
+.audio-script-body .line-note {
+  color: var(--ink-quiet);
+  font-size: 14px;
 }

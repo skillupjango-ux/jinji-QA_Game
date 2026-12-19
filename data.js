@@ -205,7 +205,9 @@ const タブの絵 = {
   "問題": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
           '<path d="M8 12.5l2.8 2.8L16 9.5"/></svg>',
   "辞典": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/>' +
-          '<path d="M5 17a3 3 0 0 1 3-3h10"/></svg>'
+          '<path d="M5 17a3 3 0 0 1 3-3h10"/></svg>',
+  "音声": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/>' +
+          '<path d="M4 15a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/></svg>'
 };
 
 // ブラウザのタブに出る小さな絵。画像ファイルを置かずに、ここで形を書いている。
@@ -237,7 +239,21 @@ function 飾りを付ける() {
   絵の指定.href = タブに出る絵;
   document.head.appendChild(絵の指定);
 
-  // 3. 下のタブに絵を付ける
+  // 3. 自分のPCで開いたときだけ、下のタブに「音声」（バックナンバー）を足す。
+  //    公開先には音声の画面が無いので、足さない
+  const タブの並び = document.querySelector(".tabs");
+  if (記録の置き場 === "ファイル" && タブの並び) {
+    const もうある = Array.from(タブの並び.children).some(function (タブ) {
+      return タブ.textContent.trim() === "音声";
+    });
+    if (!もうある) {
+      const 音声のタブ = 要素("a", null, "音声");
+      音声のタブ.href = "audio.html";
+      タブの並び.appendChild(音声のタブ);
+    }
+  }
+
+  // 4. 下のタブに絵を付ける
   document.querySelectorAll(".tabs a, .tabs .tab-current").forEach(function (タブ) {
     const 名前 = タブ.textContent.trim();
     if (タブの絵[名前]) {
