@@ -15,6 +15,8 @@ const 解説の場所 = document.getElementById("正誤と解説");
 const 結果の場所 = document.getElementById("結果");
 
 const 話題のid = new URLSearchParams(location.search).get("topic");
+const 過去の日 = new URLSearchParams(location.search).get("date");   // バックナンバーの4択（?date=2026-12-29）
+const 朝刊から = new URLSearchParams(location.search).get("from") === "asa";
 
 // 画面が覚えておくこと
 let 記録 = null;          // 学習記録（レベルや連続日数）
@@ -63,7 +65,20 @@ async function 画面を作る() {
 }
 
 async function 今日の問題を用意する() {
-  const その日 = await その日のデータを読む();
+  let その日;
+  if (過去の日 && /^\d{4}-\d{2}-\d{2}$/.test(過去の日)) {
+    その日 = await データを読む("data/topics/" + 過去の日 + ".json");
+    出題した日 = 過去の日;
+    ひとつ前の日 = null;
+    途中経過の目印 = "過去:" + 過去の日;
+    出題リスト = 出題順に並べる(その日.問題);
+    // 過去の日の4択は復習（ポイントも連続日数も増えない）
+    復習 = true;
+    出題した日 = "";
+    知らせる("バックナンバーの4択です。復習なので、ポイントは増えません。");
+    return;
+  }
+  その日 = await その日のデータを読む();
   出題した日 = その日.日付;
   ひとつ前の日 = その日.ひとつ前の日付;
   出題リスト = 出題順に並べる(その日.問題);
@@ -181,6 +196,42 @@ function 途中経過を消す() {
   sessionStorage.removeItem(途中経過の名前());
 }
 
+// --- 朝刊アプリとの行き来 ------------------------------------------------
+// 4択をやった日を覚える（バックナンバーの「4択 済み」）。朝刊の続きの位置は asakan.js が zou_pos に書いてある。
+function 四択をやった日() {
+  return 過去の日 || 出題した日 || "";
+}
+function 四択の記録を書く() {
+  const 日 = 四択をやった日();
+  if (!日 || 話題 || おまけ) {
+    return;
+  }
+  try {
+    const 地図 = JSON.parse(localStorage.getItem("zou_quizdone") || "{}");
+    地図[日] = { n: 出題リスト.length, ok: 正解数 };
+    localStorage.setItem("zou_quizdone", JSON.stringify(地図));
+  } catch (_) { /* 保存できなくても4択は続ける */ }
+}
+function 朝刊の位置() {
+  try {
+    const 日 = 四択をやった日() || 出題した日;
+    const 地図 = JSON.parse(localStorage.getItem("zou_pos") || "{}");
+    return 日 ? 地図[日] || null : null;
+  } catch (_) { return null; }
+}
+function 朝刊へのリンク(満点) {
+  const 日 = 過去の日 ? "&d=" + 過去の日 : "";
+  const 位置 = 朝刊の位置();
+  if (!朝刊から && !位置) {
+    return null;
+  }
+  const 途中 = 位置 && !位置.done && 位置.i > 0;
+  if (!満点 && 途中) {
+    return リンクの行("続きから読む", "asakan.html?resume=1" + 日);
+  }
+  return リンクの行("朝刊に戻る", "asakan.html" + (過去の日 ? "?d=" + 過去の日 : ""));
+}
+
 // --- 出題 ---------------------------------------------------------------
 
 function 出題する() {
@@ -285,6 +336,11 @@ function 解説を出す(問題, 当たり) {
       }
     }, true));
   }
+  // 朝刊から来たとき（または朝刊を途中まで読んでいるとき）は、続きから読めるようにする
+  const 朝刊の道 = 朝刊へのリンク(false);
+  if (朝刊の道) {
+    ボタンの列.appendChild(朝刊の道);
+  }
   // まとめがある話題では、まとめへのリンクも出す
   if (問題.まとめid) {
     ボタンの列.appendChild(リンクの行("まとめを見る",
@@ -316,6 +372,20 @@ function 結果を出す() {
 
   結果の場所.appendChild(要素("p", "result-score",
     出題リスト.length + "問中 " + 正解数 + "問 正解"));
+  const 満点 = 正解数 === 出題リスト.length && !話題 && !おまけ;
+  if (満点) {
+    // 全問正解のときは、パオやんがひとこと言う
+    const 吹き出し = 要素("div", "pao-say");
+    const 絵 = document.createElement("img");
+    絵.src = "img/zou.svg";
+    絵.alt = "";
+    吹き出し.appendChild(絵);
+    const 言葉 = 要素("p", null, "");
+    言葉.innerHTML = "パオやん「全問正解や、<wbr>いってらっしゃい！」";
+    吹き出し.appendChild(言葉);
+    結果の場所.appendChild(吹き出し);
+  }
+  四択の記録を書く();
 
   if (復習) {
     結果の場所.appendChild(要素("p", "screen-meta",
@@ -361,7 +431,12 @@ function 結果を出す() {
   }
 
   const ボタンの列 = 要素("div", "actions");
-  ボタンの列.appendChild(ボタンの行("もう1問やる", もう1問やる, true));
+  const 朝刊の道 = 朝刊へのリンク(満点);
+  if (朝刊の道) {
+    朝刊の道.className = "card-action primary";
+    ボタンの列.appendChild(朝刊の道);
+  }
+  ボタンの列.appendChild(ボタンの行("もう1問やる", もう1問やる, !朝刊の道));
   if (話題) {
     ボタンの列.appendChild(リンクの行("まとめにもどる", "topic.html?id=" + encodeURIComponent(話題.id)));
   }

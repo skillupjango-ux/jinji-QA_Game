@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img">
+<title>朝刊の記者さん</title>
+<g stroke="#102f53" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" fill="#fffaf0">
+<path d="M35 34Q60 21 85 34C118 12 124 71 98 76L104 98L60 111L16 98L22 76C-4 71 2 12 35 34Z M32 30Q29 14 59 9Q85 9 88 30L91 36H30Z" stroke="white" stroke-width="11"/>
+<path d="M35 34Q60 21 85 34C118 12 124 71 98 76L104 98L60 111L16 98L22 76C-4 71 2 12 35 34Z M32 30Q29 14 59 9Q85 9 88 30L91 36H30Z"/>
+
+<path fill="#79cce2" d="M35 34C-3 10 0 90 31 73M85 34C123 10 120 90 89 73"/>
+<path fill="#102f53" d="M32 30Q29 14 59 9Q85 9 88 30Z"/>
+<path fill="#ffb13c" d="M28 34Q60 16 92 34Q91 41 60 36Q29 41 28 34Z"/>
+<path d="M29 43Q25 68 45 75M91 43Q95 68 75 75" fill="none"/>
+<path stroke-width="8" d="M44 52v2M76 52v2"/>
+<path fill="white" d="M60 78L14 66L18 99L60 111L102 99L106 66Z"/>
+<path d="M60 85V109M25 79L42 84M24 88L46 94M82 82L95 78M74 94L94 88" stroke-width="3.5"/>
+<path d="M50 63C50 101 81 89 78 68H68Q66 78 66 63" fill="#fffaf0"/>
+</g></svg>

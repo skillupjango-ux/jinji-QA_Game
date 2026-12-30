@@ -1,0 +1,436 @@
+// パオタイムズ（旧 ゾウさんの毎日朝刊。アプリの画面）。
+// 読むもの：data/choukan/today.json（最新）・日付.json（バックナンバー）・index.json（一覧）。形は docs/アプリの形_毎日朝刊.md。
+// 画面：ホーム → 動画（無い日・文字で読むときはスライド）→ おわりの一覧 → 4択（quiz.html）。
+// 声と動画は today.json の video.url / audio.url があれば流す。無ければスライドの字幕だけで動く。
+"use strict";
+
+const Q = new URLSearchParams(location.search);
+const app = document.getElementById("app");
+const ctaBox = document.getElementById("cta");
+const 番組名 = "パオタイムズ";   // 名前を変えるときは、ここと manifest.webmanifest・asakan.html・choukan_build.py の「題名」・send_push.py の「番組名」
+const 名前 = { hana: "ハナさん", pao: "パオやん" };
+const 再利用の注意 = "音声・動画の再利用はできません。";
+
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// 言葉の切れ目だけで折る
+const wbr = s => esc(s).replace(/([ぁ-ん])(?=[一-龥ァ-ヶ0-9A-Za-z「（])|([、。」）])(?=[^、。」）\s<&])/g, "$&<wbr>").replace(/か<wbr>月/g, "か月");
+const pad = n => String(n).padStart(2, "0");
+const 保存 = {
+  読む(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } },
+  書く(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* 容量いっぱい・プライベート閲覧では何もしない */ } },
+};
+const 今日の日付 = () => { const n = new Date(); return n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()); };
+const 曜日 = "日月火水木金土";
+const 短い日付 = (s) => { const [y, m, d] = s.split("-").map(Number); return m + "/" + d + "（" + 曜日[new Date(y, m - 1, d).getDay()] + "）"; };
+const 日付の言い方 = (s) => { const [y, m, d] = s.split("-").map(Number); return m + "月" + d + "日"; };
+
+const 標準モード = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+let D = null;          // 開いている朝刊
+let 索引 = [];
+let 記録 = null;
+let 今日 = false;      // 開いている朝刊が今日の分か
+let 最新の日 = "";
+let 止める道具 = [];   // 画面を離れるときに止めるもの（タイマー・動画）
+
+async function 読む(パス) {
+  const r = await fetch(パス, { cache: "no-store" });
+  if (!r.ok) throw new Error(パス + "（" + r.status + "）");
+  return r.json();
+}
+
+// ------------------------------------------------------------------ 起動
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+起動();
+
+async function 起動() {
+  const 指定 = Q.get("d");
+  try {
+    const [今, 索] = await Promise.all([
+      読む("data/choukan/today.json"),
+      読む("data/choukan/index.json").then(j => j.items || []).catch(() => []),
+    ]);
+    索引 = 索;
+    最新の日 = 今.date;
+    D = (指定 && 指定 !== 今.date) ? await 読む("data/choukan/" + 指定 + ".json") : 今;
+  } catch (e) {
+    app.innerHTML = '<div class="top"><img src="img/zou.svg" alt=""><div><b>' + 番組名 + '</b></div></div>' +
+      '<div class="banner">朝刊を取りにいけませんでした。電波のよいところで、もう一度ひらいてください。<br><button id="again">もう一度</button></div>';
+    document.getElementById("again").onclick = () => location.reload();
+    ctaを作る(false);
+    return;
+  }
+  今日 = D.date === 今日の日付();
+  await 動画の一覧を見る();
+  try { 記録 = await 学習記録を読む(); } catch (_) { 記録 = null; }
+  ctaを作る(true);
+  // 通知のタップ（?src=push）は、いつでも今日の朝刊のホームから
+  if (Q.get("resume") === "1" && 位置を読む().i > 0) { 再生する("auto", 位置を読む()); return; }
+  // 深いリンク（試し・通知・ブックマーク用）：?view=list|end|slides|video
+  const 見 = Q.get("view");
+  if (見 === "list") { 一覧を出す(); return; }
+  if (見 === "end") { おわりを出す(); return; }
+  if (見 === "slides") { スライドを出す(Number(Q.get("i")) || 0, "", Number(Q.get("l")) || 0, Q.get("pause") === "1"); return; }
+  if (見 === "video") { 動画を出す({ i: 0, t: Number(Q.get("t")) || 0, mode: "video" }); return; }
+  ホームを出す();
+}
+
+// 動画の一覧（data/video_index.json。publish_video.py が書く）。その日の分があれば、そこの URL で流す。
+// 無い日・一覧が無い（404）ときは today.json のまま（公開先では「動画なし」＝スライドの字幕だけ）
+async function 動画の一覧を見る() {
+  D.video = D.video || {}; D.audio = D.audio || { cues: [] };
+  let 一覧 = null;
+  try { 一覧 = await 読む("data/video_index.json"); } catch (_) { return; }
+  const 日 = 一覧 && 一覧.days && 一覧.days[D.date];
+  if (!日 || !日.url) return;
+  if (日.kind === "video") D.video.url = 日.url; else if (!D.video.url) D.audio.url = 日.url;
+}
+
+// 長さの言い方：動画があれば実際の長さ（10秒きざみ）、無ければ読む時間の目安
+function 長さの言い方() {
+  const s = Number(D.seconds) || 0;
+  if (!s || !動画あり()) return "約" + D.minutes + "分";
+  const r = Math.round(s / 10) * 10, m = Math.floor(r / 60), x = r % 60;
+  return "約" + (m ? m + "分" : "") + (x ? x + "秒" : "");
+}
+
+function ctaを作る(ok) {
+  const date = D && D.date !== 最新の日 ? "&date=" + D.date : "";
+  const n = D ? D.quiz.n : 3;
+  ctaBox.innerHTML = ok ? '<a id="quiz" href="quiz.html?from=asa' + date + '">今すぐ4択<small>｜' + n + '問</small></a>'
+                        : '<a id="quiz" href="quiz.html?from=asa">今すぐ4択<small>｜3問</small></a>';
+}
+function ctaに戻るを足す(fn) {
+  const a = document.createElement("a"); a.href = "#"; a.className = "back"; a.textContent = "‹ 戻る";
+  a.onclick = e => { e.preventDefault(); fn(); };
+  ctaBox.prepend(a);
+}
+
+// ------------------------------------------------------------------ 位置・4択の記録
+function 位置を読む() { return (保存.読む("zou_pos", {})[D.date]) || { i: 0, t: 0, mode: "auto" }; }
+function 位置を書く(p) { const m = 保存.読む("zou_pos", {}); m[D.date] = Object.assign(位置を読む(), p); 保存.書く("zou_pos", m); }
+function 四択の記録(日) { return (保存.読む("zou_quizdone", {}))[日] || null; }
+
+function 止める() { 止める道具.forEach(f => { try { f(); } catch (_) { /* 止められなくても先へ */ } }); 止める道具 = []; }
+
+// ------------------------------------------------------------------ ホーム
+function 朝刊の呼び名() {
+  if (D.date === 今日の日付()) return "今日の朝刊";
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (D.date === y.getFullYear() + "-" + pad(y.getMonth() + 1) + "-" + pad(y.getDate())) return "きのうの朝刊";
+  return 日付の言い方(D.date) + "の朝刊";
+}
+const 動画あり = () => !!(D.video && D.video.url);
+
+function ホームを出す() {
+  止める(); document.title = 番組名;
+  ctaを作る(true);
+  const 前 = D.slides.find(s => s.p === "f"), 後 = D.slides.find(s => s.p === "b");
+  const 位 = 位置を読む();
+  const 途中 = 位.i > 0 && 位.i < D.slides.length && !位.done;
+  const 連続 = 記録 && 記録.連続日数 > 0 ? '<span class="chip">連続 ' + 記録.連続日数 + '日</span>' : "";
+  let h = '<div class="top"><img src="img/zou.svg" alt=""><div><b>' + 番組名 + '</b><span>' + esc(D.dateLabel) + '</span></div>' + 連続 + '</div>';
+  h += お知らせ();
+  if (今日) h += 設定カード();
+  if (!今日 && 最新の日) h += '<p class="note"><a href="asakan.html">‹ 今日の朝刊にもどる</a></p>';
+  h += '<div class="hero"><div class="hd"><b>' + 朝刊の呼び名() + '</b><span>大学' + D.counts.univ + '本・人事' + D.counts.jinji + '本｜' + 長さの言い方() + '</span></div>';
+  if (D.note) h += '<p class="note">' + esc(D.note) + '</p>';
+  if (前) h += '<div class="band u"><span class="lb u">大学</span><br>' + wbr(前.ttl) + '</div>';
+  if (後) h += '<div class="band j"><span class="lb j">人事</span><br>' + wbr(後.ttl) + '</div>';
+  if (!前 && !後) h += '<div class="empty">この日の朝刊は、まだ届いていません。</div>';
+  if (D.slides.length) {
+    if (途中) {
+      h += '<button class="btn p" id="go">続きから見る（' + (位.i + 1) + ' / ' + D.slides.length + '）</button><button class="btn g" id="again">はじめから</button>';
+    } else {
+      h += '<button class="btn p" id="go">▶ ' + (今日 ? "今日の" : "") + '朝刊を見る</button>';
+    }
+    if (動画あり()) h += '<div class="credit in-hero">' + クレジット() + '</div><button class="btn t" id="text">文字（スライド）で読む</button>';
+  }
+  h += '</div>';
+  h += '<div class="sec"><b>バックナンバー</b><button id="all">ぜんぶ見る ›</button></div><div id="peek"></div>';
+  app.innerHTML = h;
+  索引を出す(document.getElementById("peek"), 5);
+  const q = id => document.getElementById(id);
+  if (q("go")) q("go").onclick = () => 再生する(動画あり() ? "video" : "slides", 途中 ? 位 : { i: 0, t: 0 });
+  if (q("again")) q("again").onclick = () => 再生する(動画あり() ? "video" : "slides", { i: 0, t: 0 });
+  if (q("text")) q("text").onclick = () => 再生する("slides", 途中 ? 位 : { i: 0, t: 0 });
+  q("all").onclick = 一覧を出す;
+  設定を調べる();
+  window.scrollTo(0, 0);
+}
+
+function 索引を出す(場所, 件数, 元 = 索引.filter(x => x.date !== D.date)) {
+  const 行 = 元.slice(0, 件数);
+  if (!行.length) { 場所.innerHTML = '<div class="empty">バックナンバーは、あしたから増えていきます。</div>'; return; }
+  場所.innerHTML = 行.map(x => {
+    const r = 四択の記録(x.date);
+    const 札 = r ? '<span class="q1 ok">4択 済み ' + r.ok + '/' + r.n + '</span>' : '<span class="q1 no">4択 まだ</span>';
+    const 日 = x.date === 今日の日付() ? "今日" : "";
+    return '<a class="bn" href="asakan.html?d=' + x.date + '"><div class="d">' + 短い日付(x.date) + (日 ? '<small>' + 日 + '</small>' : '') + '</div>' +
+      (x.univ ? '<div class="t u"><span class="lb u">大学</span>' + wbr(x.univ) + '</div>' : '') +
+      (x.jinji ? '<div class="t j"><span class="lb j">人事</span>' + wbr(x.jinji) + '</div>' : '') + 札 + '</a>';
+  }).join("");
+}
+
+function 一覧を出す() {
+  止める(); document.title = "バックナンバー";
+  let h = '<div class="ph"><h1>バックナンバー</h1><p>日付をおすと、その日の朝刊（動画）と4択を開けます</p></div>' +
+    '<div class="leg"><span class="lb u">大学</span><span>前半のニュース</span><span class="lb j">人事</span><span>後半の人事の話</span></div><div id="all"></div>';
+  app.innerHTML = h;
+  const 月ごと = {};
+  索引.forEach(x => { const m = x.date.slice(0, 7); (月ごと[m] = 月ごと[m] || []).push(x); });
+  const 場所 = document.getElementById("all");
+  場所.innerHTML = "";
+  Object.keys(月ごと).sort().reverse().forEach(m => {
+    const 見出し = document.createElement("div"); 見出し.className = "mon"; 見出し.textContent = m.slice(0, 4) + "年" + Number(m.slice(5)) + "月";
+    const 箱 = document.createElement("div"); 場所.appendChild(見出し); 場所.appendChild(箱);
+    索引を出す(箱, 999, 月ごと[m]);
+  });
+  if (!索引.length) 場所.innerHTML = '<div class="empty">バックナンバーは、あしたから増えていきます。</div>';
+  ctaに戻るを足す(ホームを出す);
+  window.scrollTo(0, 0);
+}
+
+// ------------------------------------------------------------------ お知らせ・初回設定
+function お知らせ() {
+  let h = "";
+  if (!今日 && D.date === 最新の日) {
+    h += '<div class="banner">今日の朝刊は、まだ届いていません。いちばん新しい ' + 日付の言い方(D.date) + ' の朝刊を出しています。</div>';
+  }
+  if (D.status === "empty") h += '<div class="banner">この日の朝刊は、作れなかったようです。</div>';
+  return h + '<div id="lapse"></div>';
+}
+
+function 設定カード() {
+  const 強制 = Q.get("setup");
+  const 設定済み = 保存.読む("zou_push", "") === "on";
+  const あとで = 保存.読む("zou_later", "") === 今日の日付();
+  if (強制 === "safari" || (!強制 && !標準モード && iOS)) {
+    return '<div class="card"><h2>ホーム画面に置くと、<br>毎朝の通知が届きます</h2><p class="lead">最初の1回だけ。30秒で終わります。</p>' +
+      '<div class="step"><em>1</em><span>画面の下の <span class="share">↑</span>（共有マーク）をおす</span></div>' +
+      '<div class="step"><em>2</em><span>「ホーム画面に追加」をえらぶ</span></div>' +
+      '<div class="step"><em>3</em><span>ホーム画面に出たゾウのアイコンを開く</span></div>' +
+      '<p class="fine">このままでも、朝刊と4択は読めます。</p></div>';
+  }
+  if (強制 === "home" || (!強制 && 標準モード && !設定済み && !あとで)) {
+    return '<div class="card" id="setup"><h2>毎朝の通知をオンにしますか</h2><p class="lead">新しい朝刊ができたら、ロック画面でお知らせします。</p>' +
+      '<button class="btn p" id="pushon">通知をオンにする</button><button class="btn t" id="later">あとで</button>' +
+      '<p class="fine" id="pushmsg">「許可しますか」と聞かれたら「許可」をえらんでください。</p></div>';
+  }
+  return "";
+}
+
+function 鍵を変える(b64) {
+  const p = "=".repeat((4 - b64.length % 4) % 4), s = (b64 + p).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(s); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u;
+}
+
+// 通知の登録。通知の係の部品（window.zouPush）があればそれを使い、無ければ push-config.json（公開鍵）で自分で登録する
+async function 通知を登録する() {
+  if (window.zouPush && typeof window.zouPush.subscribe === "function") {
+    const s = await window.zouPush.subscribe();
+    return s && s.toJSON ? s.toJSON() : s;
+  }
+  let 設定 = null;
+  try { 設定 = await 読む("push-config.json"); } catch (_) { /* まだ無い */ }
+  if (!設定 || !設定.publicKey) { const e = new Error("準備中"); e.code = "prep"; throw e; }
+  if (!("Notification" in window) || !("PushManager" in window)) { const e = new Error("非対応"); e.code = "unsupported"; throw e; }
+  if ((await Notification.requestPermission()) !== "granted") { const e = new Error("許可なし"); e.code = "denied"; throw e; }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: 鍵を変える(設定.publicKey) });
+  return sub.toJSON();
+}
+
+function 設定を調べる() {
+  const 押す = document.getElementById("pushon");
+  if (押す) {
+    document.getElementById("later").onclick = () => { 保存.書く("zou_later", 今日の日付()); ホームを出す(); };
+    押す.onclick = async () => {
+      const 文 = document.getElementById("pushmsg");
+      押す.disabled = true;
+      try {
+        const 情報 = await 通知を登録する();
+        保存.書く("zou_push", "on");
+        購読情報を出す(情報);
+      } catch (e) {
+        押す.disabled = false;
+        文.textContent = e.code === "prep" ? "通知の準備中です。もう少しお待ちください。"
+          : e.code === "denied" ? "通知が許可されませんでした。iPhone の「設定」→「通知」→「' + 番組名 + '」で、許可してください。"
+          : e.code === "unsupported" ? "この端末では通知を使えません（iPhone は、ホーム画面から開いたときだけ使えます）。"
+          : "オンにできませんでした。しばらくして、もう一度おしてください。";
+      }
+    };
+  }
+  // 登録できたかは自動で調べる／切れていたら知らせる
+  if (標準モード && navigator.serviceWorker && "PushManager" in window) {
+    navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(sub => {
+      const 場所 = document.getElementById("lapse");
+      if (sub) { 保存.書く("zou_push", "on"); const s = document.getElementById("setup"); if (s) s.remove(); return; }
+      if (保存.読む("zou_push", "") === "on" && 場所) {
+        場所.innerHTML = '<div class="banner">通知が切れています。朝刊の知らせが届かないかもしれません。<br><button id="relink">もう一度オンにする</button></div>';
+        document.getElementById("relink").onclick = async () => {
+          try { 購読情報を出す(await 通知を登録する()); } catch (_) { 場所.textContent = "オンにできませんでした。設定をご確認ください。"; }
+        };
+      }
+    }).catch(() => {});
+  }
+}
+
+// 登録できたら、購読情報のコピー画面を出す（PC の毎朝のタスクに渡すための文字）
+function 購読情報を出す(情報) {
+  const 文 = JSON.stringify(情報);
+  const 場所 = document.getElementById("setup") || document.getElementById("lapse");
+  if (!場所) return;
+  場所.className = "card";
+  場所.innerHTML = '<h2>通知をオンにしました</h2><p class="lead">下の文字をコピーして、PC の Claude に貼ってください。これで、毎朝の通知がこの iPhone に届きます。</p>' +
+    '<textarea class="copy" id="subtxt" readonly></textarea><button class="btn p" id="copy">コピーする</button><button class="btn t" id="done">とじる</button>' +
+    '<p class="fine">この文字は、この iPhone だけの宛先です。ほかの人には見せないでください。</p>';
+  const t = document.getElementById("subtxt"); t.value = 文;
+  document.getElementById("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(文); document.getElementById("copy").textContent = "コピーしました"; }
+    catch (_) { t.select(); document.execCommand && document.execCommand("copy"); document.getElementById("copy").textContent = "コピーしました（できていなければ、文字を長押しでコピー）"; }
+  };
+  document.getElementById("done").onclick = ホームを出す;
+}
+
+// ------------------------------------------------------------------ 再生
+function クレジット(短い) {
+  return '<span><b>声</b>：VOICEVOX:WhiteCUL、VOICEVOX:玄野武宏</span><span><b>BGM</b>：「長靴でお出かけ」（甘茶の音楽工房）</span><span><b>効果音</b>：ゾウの鳴き声（効果音ラボ）</span><span>' + 再利用の注意 + '</span>';
+}
+
+function 再生する(モード, 位) {
+  止める();
+  if (!D.slides.length) { ホームを出す(); return; }
+  if (モード === "video" || (モード === "auto" && 動画あり())) 動画を出す(位); else スライドを出す(位.i || 0);
+}
+
+// ---- 動画
+function 動画を出す(位) {
+  const 章 = [];
+  (D.audio.cues || []).forEach(c => { if (!章.some(x => x.slide === c.slide) && c.slide < D.slides.length) 章.push({ slide: c.slide, t: c.t }); });
+  ctaに戻るを足す(ホームを出す);
+  app.innerHTML = '<div class="vp"><div class="vbar"><button class="x" id="home" aria-label="ホームへ">×</button><span class="badge u" id="bd">朝刊</span><span class="c" id="cn"></span></div>' +
+    '<div class="vwrap" id="vw"><video id="v" playsinline webkit-playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video><button class="tapz" id="tz" aria-label="再生・一時停止"></button><span class="big-play"></span></div>' +
+    '<div class="chs" id="chs"></div>' +
+    '<div class="ctl"><button id="prev" aria-label="前の話題">◀</button><button class="pp" id="pp" aria-label="再生・一時停止">▶</button><button id="next" aria-label="次の話題">▶</button><span class="time" id="tm">00:00</span></div>' +
+    '<div class="credit">' + クレジット() + '</div><p class="note" style="margin-top:8px"><button class="btn t" id="txt" style="margin:0;display:inline;width:auto">スライドで読む</button></p></div>';
+  const v = document.getElementById("v"), vw = document.getElementById("vw");
+  v.src = D.video.url; if (D.video.poster) v.poster = D.video.poster;
+  v.oncontextmenu = e => e.preventDefault();
+  const mm = t => pad(Math.floor(t / 60)) + ":" + pad(Math.floor(t % 60));
+  const chs = document.getElementById("chs");
+  章.forEach((c, k) => { const b = document.createElement("button"); b.className = D.slides[c.slide].p === "f" ? "u" : "j"; b.setAttribute("aria-label", (k + 1) + "番目の話題へ"); b.innerHTML = "<i></i>"; b.onclick = () => { v.currentTime = c.t; v.play(); }; chs.appendChild(b); });
+  const 今の章 = t => { let k = 0; 章.forEach((c, i) => { if (c.t <= t + 0.05) k = i; }); return k; };
+  const 更新 = () => {
+    const t = v.currentTime, d = v.duration || 0, k = 今の章(t);
+    document.getElementById("tm").textContent = mm(t) + " / " + mm(d);
+    if (章.length) {
+      const s = D.slides[章[k].slide];
+      const bd = document.getElementById("bd"); bd.className = "badge " + (s.p === "f" ? "u" : "j"); bd.textContent = s.p === "f" ? "前半・大学" : "後半・人事";
+      document.getElementById("cn").textContent = (k + 1) + " / " + 章.length;
+      [...chs.children].forEach((b, i) => { const 終 = i + 1 < 章.length ? 章[i + 1].t : d; b.firstChild.style.setProperty("--f", (i < k ? 100 : i > k ? 0 : Math.min(100, (t - 章[i].t) / Math.max(1, 終 - 章[i].t) * 100)) + "%"); });
+    } else { document.getElementById("cn").textContent = ""; }
+    位置を書く({ i: 章.length ? 章[k].slide : 0, t: t, mode: "video" });
+  };
+  const 切替 = () => v.paused ? v.play() : v.pause();
+  document.getElementById("tz").onclick = 切替; document.getElementById("pp").onclick = 切替;
+  v.onplay = () => { vw.classList.add("playing"); document.getElementById("pp").textContent = "⏸"; };
+  v.onpause = () => { vw.classList.remove("playing"); document.getElementById("pp").textContent = "▶"; };
+  v.ontimeupdate = 更新; v.onloadedmetadata = () => { if (位 && 位.t > 1 && 位.mode === "video") v.currentTime = 位.t; 更新(); };
+  v.onended = () => { 位置を書く({ i: D.slides.length, done: true }); おわりを出す(); };
+  v.onerror = () => { 止める(); スライドを出す(位 ? 位.i : 0, "動画を読みこめなかったので、スライドで出しています。"); };
+  document.getElementById("prev").onclick = () => { const k = 今の章(v.currentTime); const t = v.currentTime - (章[k] ? 章[k].t : 0); v.currentTime = 章.length ? (t > 3 || k === 0 ? 章[k].t : 章[k - 1].t) : 0; };
+  document.getElementById("next").onclick = () => { const k = 今の章(v.currentTime); if (k + 1 < 章.length) v.currentTime = 章[k + 1].t; else { v.pause(); 位置を書く({ i: D.slides.length, done: true }); おわりを出す(); } };
+  document.getElementById("home").onclick = ホームを出す;
+  document.getElementById("txt").onclick = () => { const t = v.currentTime; 止める(); スライドを出す(章.length ? 章[今の章(t)].slide : 0); };
+  止める道具.push(() => { v.pause(); v.removeAttribute("src"); v.load(); });
+  v.play().catch(() => {});   // 押して開いた直後なので、ふつうは再生される。だめなら大きな再生ボタンのまま
+}
+
+// ---- スライド（声なし・文字で読む）
+function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止める = false) {
+  const S = D.slides, N = S.length;
+  ctaを作る(true);
+  let i = Math.max(0, Math.min(N - 1, 番号)), l = Math.max(0, 開始行), タイマー = null, 止めている = 最初から止める, 押し中 = false, 数える = null;
+  app.innerHTML = '<div class="sl f" id="sl"><div class="bg bgf"></div><div class="bg bgb"></div><div class="in">' +
+    '<div class="segs" id="sg"></div><div class="pbar"><button class="x" id="home" aria-label="ホームへ">×</button><span class="badge" id="bd"></span><span class="c" id="cn"></span></div>' +
+    '<div id="area" style="flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto"><div class="mid"><span class="tag" id="tg"></span><h2 id="tt"></h2><div class="numcard"><div class="big" id="bg"></div><div class="bignote" id="bn"></div></div></div>' +
+    '<div class="bubbles" id="bb" aria-live="polite"></div></div>' +
+    '<div class="ctl"><button id="prev" aria-label="前へ">◀</button><button class="pp" id="pp" aria-label="止める・動かす" style="width:46px;height:46px;background:rgba(255,255,255,.65);color:inherit;border:0">⏸</button><button id="next" aria-label="次へ">▶</button></div>' +
+    '<div class="hint" id="ht">右タップで次へ ・ 左で戻る ・ 長押しで止める</div>' +
+    '<p class="credit" style="margin:0 0 6px;font-size:13px;color:inherit;opacity:.85">声・BGM・効果音は、動画で聞けます（クレジットはホームに）。' + 再利用の注意 + '</p></div></div>';
+  const sl = document.getElementById("sl"), $ = id => document.getElementById(id);
+  const 行の長さ = t => Math.max(2200, t.length * 150 + 1200);
+  const 数を数える = (el, 文) => {
+    const m = 文.match(/^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+    if (!m || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.innerHTML = 整える(文); return; }
+    const 終 = parseFloat(m[2].replace(/,/g, "")), 小数 = (m[2].split(".")[1] || "").length, 始 = performance.now();
+    cancelAnimationFrame(数える);
+    const 歩 = now => {
+      const r = Math.min(1, (now - 始) / 900), v = 終 * (1 - Math.pow(1 - r, 3));
+      el.innerHTML = 整える(m[1] + v.toLocaleString("en-US", { minimumFractionDigits: 小数, maximumFractionDigits: 小数, useGrouping: m[2].includes(",") }) + m[3]);
+      if (r < 1) 数える = requestAnimationFrame(歩);
+    };
+    数える = requestAnimationFrame(歩);
+  };
+  const 整える = 文 => esc(文).replace(/(\d[\d,.]*)(年4月|億円増|億円|万円|兆円|人|％|%|件|社|倍|年度|カ月|か月|校|日|年)/, (_, a, b) => a + "<small>" + b + "</small>");
+  function 描く(再描画) {
+    const s = S[i];
+    sl.className = "sl " + s.p;
+    $("bd").textContent = s.p === "f" ? "前半・大学" : "後半・人事"; $("cn").textContent = (i + 1) + " / " + N;
+    $("sg").innerHTML = S.map((_, k) => '<i style="--f:' + (k < i ? 100 : k === i ? Math.round((l + 1) / s.lines.length * 100) : 0) + '%"></i>').join("");
+    if (再描画) {
+      $("tg").textContent = s.tag || ""; $("tt").innerHTML = wbr(s.ttl);
+      if (s.big) 数を数える($("bg"), s.big); else $("bg").innerHTML = "";
+      $("bn").innerHTML = s.big && s.bigNote ? wbr(s.bigNote) : "";
+    }
+    const 行 = s.lines[l];
+    $("bb").innerHTML = '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
+    位置を書く({ i: i, t: 0, mode: "slides" });
+  }
+  function 次の行() {
+    if (l + 1 < S[i].lines.length) { l++; 描く(false); 待つ(); } else 次へ();
+  }
+  function 次へ() { if (i + 1 >= N) { 位置を書く({ i: N, done: true }); おわりを出す(); return; } i++; l = 0; 描く(true); 待つ(); }
+  function 前へ() { clearTimeout(タイマー); if (l > 0) { l--; 描く(false); } else if (i > 0) { i--; l = 0; 描く(true); } else 描く(true); 待つ(); }
+  function 待つ() { clearTimeout(タイマー); if (止めている || 押し中) return; タイマー = setTimeout(次の行, 行の長さ(S[i].lines[l].text)); }
+  const 止まりを直す = () => { $("pp").textContent = 止めている ? "▶" : "⏸"; };
+  $("pp").onclick = () => { 止めている = !止めている; 止まりを直す(); 止めている ? clearTimeout(タイマー) : 待つ(); };
+  $("prev").onclick = 前へ; $("next").onclick = () => { clearTimeout(タイマー); 次へ(); };
+  $("home").onclick = ホームを出す;
+  // 右タップで次・左で戻る・長押しで止まる
+  let 長押し = null, 押した = 0, 長押しした = false;
+  const area = $("area");
+  area.addEventListener("pointerdown", e => { 押した = e.clientX; 長押しした = false; 長押し = setTimeout(() => { 長押しした = true; 押し中 = true; clearTimeout(タイマー); const h = document.createElement("div"); h.className = "held"; h.id = "held"; h.textContent = "止めています"; sl.appendChild(h); }, 380); });
+  const 離す = e => {
+    clearTimeout(長押し);
+    if (長押しした) { 押し中 = false; const h = $("held"); if (h) h.remove(); 待つ(); return; }
+    if (e.type !== "pointerup") return;
+    const r = area.getBoundingClientRect();
+    if ((e.clientX - r.left) < r.width * 0.35) 前へ(); else { clearTimeout(タイマー); 次の行(); }
+  };
+  area.addEventListener("pointerup", 離す); area.addEventListener("pointercancel", 離す); area.addEventListener("pointerleave", e => { if (長押しした) 離す(e); });
+  const キー = e => { if (e.key === "ArrowRight") { clearTimeout(タイマー); 次の行(); } else if (e.key === "ArrowLeft") 前へ(); else if (e.key === " ") { e.preventDefault(); $("pp").click(); } };
+  document.addEventListener("keydown", キー);
+  止める道具.push(() => { clearTimeout(タイマー); clearTimeout(長押し); cancelAnimationFrame(数える); document.removeEventListener("keydown", キー); });
+  if (知らせ) $("ht").textContent = 知らせ;
+  l = Math.min(l, S[i].lines.length - 1); 止まりを直す(); 描く(true); 待つ();
+}
+
+// ---- おわりの一覧
+function おわりを出す() {
+  止める(); ctaを作る(true);
+  const S = D.slides;
+  const 終 = (D.end.lines && D.end.lines[0]) || { who: "pao", text: "ほな、ちょっと考えてみてな。" };
+  app.innerHTML = '<div class="sl end"><div class="in"><div class="endhd"><button class="x" id="home" aria-label="ホームへ">×</button><h2>以上、' + S.length + 'つの話題でした</h2></div>' +
+    '<div class="endlist" id="el"></div>' +
+    '<div class="bubbles"><div class="bb p"><span class="nm">パオやん</span><br>' + wbr(終.text) + '<img src="img/zou.svg" alt=""></div></div>' +
+    '<button class="btn g" id="again">もう一度、朝刊を見る</button></div></div>';
+  document.getElementById("el").innerHTML = S.map((s, k) => '<button class="band ' + (s.p === "f" ? "u" : "j") + '" data-k="' + k + '"><span class="lb ' + (s.p === "f" ? "u" : "j") + '">' + (s.p === "f" ? "大学" : "人事") + '</span><br>' + wbr(s.full || s.ttl) + '</button>').join("");
+  document.getElementById("el").querySelectorAll("button").forEach(b => b.onclick = () => スライドを出す(Number(b.dataset.k)));
+  document.getElementById("home").onclick = ホームを出す;
+  document.getElementById("again").onclick = () => 再生する(動画あり() ? "video" : "slides", { i: 0, t: 0 });
+}

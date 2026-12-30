@@ -234,6 +234,9 @@ const タブに出る絵 = "data:image/svg+xml," + encodeURIComponent(
   '<path d="M4.5 19h15M12 5v2.5M6 9l1.6 1.6M18 9l-1.6 1.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>');
 
 function 飾りを付ける() {
+  if (document.body.hasAttribute("data-plain")) {
+    return;   // 朝刊アプリの画面（asakan.html）は自前の見出しを持つので、看板・タブの絵を付けない
+  }
   // 1. 画面のいちばん上に、アプリ名の看板を出す
   const 看板 = 要素("div", "brand");
   const リンク = 要素("a", "brand-link");

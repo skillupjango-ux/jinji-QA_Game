@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "latest": "2026-12-30",
+ "repos": [
+  {
+   "name": "jinji-video-2026-H2",
+   "base": "https://skillupjango-ux.github.io/jinji-video-2026-H2/",
+   "from": "2026-12-30",
+   "to": "2026-12-30",
+   "count": 1,
+   "bytes": 3631275
+  }
+ ],
+ "days": {
+  "2026-12-30": {
+   "url": "https://skillupjango-ux.github.io/jinji-video-2026-H2/2026-12-30.mp4",
+   "kind": "video",
+   "bytes": 3631275
+  }
+ }
+}

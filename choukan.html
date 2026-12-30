@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>パオタイムズ 2026年12月30日（水）</title>
+<style>
+:root{--navy:#1a4f8b;--navy-d:#12365f;--navy-t:#e8eff8;--sun:#f6b04a;--sun-t:#fdf1e0;--sun-ink:#5a3600;--ink:#15202b;--quiet:#4d5762;--box:#e2e7ee;--page:#f1f4f8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.75 'Yu Gothic','Hiragino Sans',Meiryo,sans-serif;word-break:keep-all;overflow-wrap:break-word;line-break:strict}
+h1,h2,h3,p{text-wrap:pretty}
+.wrap{max-width:960px;margin:0 auto;padding:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:44px;height:44px;flex:none;background:var(--sun-t);border-radius:8px;padding:3px}
+.brand h1{margin:0;font-size:18px;line-height:1.35;color:var(--navy-d)}
+.date{font-size:13px;color:var(--quiet);margin:2px 0 8px 54px}
+.note{font-size:13px;color:#a32d22;margin:0 0 10px}
+.chapters{display:grid;gap:6px;margin:10px 0 0}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-radius:10px;padding:6px}
+.row.f{background:var(--navy)}.row.b{background:var(--sun)}
+.row .lab{grid-column:1/-1;font-size:13px;font-weight:bold;line-height:1.4}
+.row.f .lab{color:#fff}.row.b .lab{color:var(--sun-ink)}
+.th{background:#fff;border:2px solid transparent;border-radius:8px;padding:5px 7px;font-size:13px;line-height:1.4;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start}
+.th b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;line-height:1}
+.row.f .th b{background:var(--navy)}.row.b .th b{background:var(--sun-ink)}
+.th.on{border-color:var(--ink);box-shadow:0 0 0 2px #fff inset;font-weight:bold}
+.th span{display:block}
+.player{border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(16,32,48,.12);background:#fff}
+.stage{position:relative;padding:14px 14px 16px;min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.stage.f{background:linear-gradient(135deg,var(--navy-d),var(--navy));color:#fff}
+.stage.b{background:linear-gradient(135deg,var(--sun),#fbcf86);color:var(--sun-ink)}
+.badge{align-self:flex-start;font-size:13px;font-weight:bold;padding:2px 10px;border-radius:99px;line-height:1.5}
+.f .badge{background:#fff;color:var(--navy-d)}.b .badge{background:var(--sun-ink);color:#fff}
+.stage h2{margin:0;font-size:16px;line-height:1.45;max-width:calc(100% - 84px)}
+.big{font-size:40px;line-height:1.15;font-weight:bold}
+.big:empty{display:none}
+.f .big{color:var(--sun)}.b .big{color:var(--navy-d)}
+.stage .z{position:absolute;right:10px;bottom:10px;width:80px;text-align:center}
+.stage .z img{width:64px;height:64px;display:block;margin:0 auto}
+.stage .z i{display:block;white-space:nowrap;font-style:normal;font-size:13px;font-weight:bold;border-radius:99px;padding:0 6px;line-height:1.5}
+.f .z i{background:var(--sun);color:var(--sun-ink)}.b .z i{background:var(--navy-d);color:#fff}
+.cap{padding:10px 14px;background:#17293b;color:#fff;font-size:14px;line-height:1.7;min-height:3.6em}
+.cap p{margin:0}.cap b{display:inline-block;width:1.6em;color:var(--sun)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#0f1c29;color:#fff;font-size:13px}
+.bar button{font-family:inherit}
+.play{width:32px;height:32px;border-radius:50%;background:var(--sun);border:0;flex:none;position:relative;cursor:pointer}
+.play::after{content:"";position:absolute;left:12px;top:9px;border-left:11px solid var(--sun-ink);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.play.on::after{left:10px;top:9px;width:12px;height:14px;border:0;border-left:4px solid var(--sun-ink);border-right:4px solid var(--sun-ink)}
+.mv{width:32px;height:32px;border-radius:50%;background:#2b4156;color:#fff;border:0;flex:none;cursor:pointer;font-size:14px;line-height:1}
+.mv:disabled{opacity:.35;cursor:default}
+.track{flex:1;height:6px;background:#3a4d60;border-radius:3px;position:relative}.track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--sun);border-radius:3px}
+.track.seek{cursor:pointer;height:10px;margin:-2px 0}
+.time{white-space:nowrap;min-width:5.6em;text-align:right}
+.hint{font-size:13px;color:var(--quiet);margin:6px 2px 4px}
+.pick{display:none;font-size:13px;margin:0 2px 10px;padding:8px 10px;background:#fff;border:1px dashed var(--navy);border-radius:8px;color:var(--navy-d)}
+.pick.on{display:block}
+.pick input{font-size:13px;max-width:100%}
+.btns{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0 12px}
+.btns a{display:block;text-align:center;padding:11px 8px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;background:var(--navy-d);color:#fff}
+.btns a.s{background:#fff;color:var(--navy-d);border:1px solid var(--navy-d)}
+.cols{display:grid;grid-template-columns:1fr;gap:12px}
+.card{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--box)}
+.card>h3{margin:0;padding:8px 14px;font-size:15px;line-height:1.5}
+.card.f>h3{background:var(--navy);color:#fff}.card.b>h3{background:var(--sun);color:var(--sun-ink)}
+.card .in{padding:6px 14px 12px}
+.card.b .in{background:var(--sun-t)}
+.go{font-weight:bold;color:var(--sun-ink);background:#fff;border-left:4px solid var(--sun);padding:4px 10px;margin:8px 0 4px;font-size:14px}
+.it{padding:8px 0;border-bottom:1px solid var(--box)}.it:last-child{border:0}
+.it .t{display:flex;gap:8px;font-weight:bold;line-height:1.5}
+.it .t b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;line-height:1}
+.f .it .t b{background:var(--navy)}.b .it .t b{background:var(--sun-ink)}
+.it .t a{color:inherit;text-decoration:none}.it .t a:hover{text-decoration:underline}
+.it .m{font-size:13px;color:var(--quiet);margin:2px 0 0 30px}
+.it .s{margin:2px 0 0 30px;font-size:14px}
+.it .z1{display:flex;gap:6px;align-items:center;margin:4px 0 0 30px;font-size:14px;color:var(--sun-ink);font-weight:bold}
+.it .z1 img{width:32px;height:32px;flex:none}
+.sub{font-size:13px;font-weight:bold;color:var(--navy-d);margin:8px 0 2px}
+.more{margin:0;padding-left:1.2em;font-size:14px}.more li{margin-bottom:3px}.more a{color:var(--navy)}
+.nw{white-space:nowrap}
+.empty{font-size:14px;color:var(--quiet);padding:8px 0}
+footer{font-size:13px;color:var(--quiet);padding:10px 2px;line-height:1.7}
+@media(max-width:759px){.th{flex-direction:column;gap:2px;padding:5px 6px}}
+@media(min-width:760px){
+ .wrap{padding:16px}.brand h1{font-size:22px}
+ .chapters{grid-template-columns:1fr 1fr}
+ .chapters.one{grid-template-columns:1fr}
+ .stage{height:360px;min-height:0;padding:0 7%;gap:8px}
+ .stage h2{font-size:26px;max-width:70%}.big{font-size:60px}
+ .badge{font-size:15px}
+ .stage .z{width:130px;right:8%;bottom:50%;transform:translateY(50%)}.stage .z img{width:130px;height:130px}.stage .z i{font-size:16px}
+ .cap{font-size:17px}
+ .btns{grid-template-columns:1fr 1fr}
+ .cols{grid-template-columns:1fr 1fr;align-items:start}
+ .cols.one{grid-template-columns:1fr}
+}
+</style></head><body>
+<div class="wrap">
+<div class="brand"><img src="img/zou.svg" alt=""><h1>パオタイムズ</h1></div>
+<div class="date">2026年12月30日（水）｜約5分</div>
+
+<div class="player">
+ <div class="stage b" id="stage"><span class="badge" id="badge"></span><h2 id="ttl"></h2><div class="big" id="big"></div>
+  <div class="z"><img src="img/zou.svg" alt=""><i>パオーン</i></div></div>
+ <div class="cap" id="cap" aria-live="polite"></div>
+ <div class="bar"><button class="mv" id="prev" aria-label="前へ">◀</button><button class="play" id="play" aria-label="再生"></button><button class="mv" id="next" aria-label="次へ">▶</button><span class="time" id="time"></span><div class="track" id="track"><i id="fill"></i></div></div>
+</div>
+<div class="chapters ">
+<div class="row f"><div class="lab">前半　大学のニュース・トピックス</div><button class="th" data-n="0"><b>1</b><span>中部大学</span></button><button class="th" data-n="1"><b>2</b><span>東海圏・私立大学</span></button><button class="th" data-n="2"><b>3</b><span>高等教育・行政の<wbr>動き</span></button></div>
+<div class="row b"><div class="lab">後半　人事の分野（ここから人事やで）</div><button class="th" data-n="3"><b>4</b><span>次世代経営人材の<wbr>育成</span></button><button class="th" data-n="4"><b>5</b><span>障害者雇用の<wbr>質の<wbr>向上</span></button><button class="th" data-n="5"><b>6</b><span>標準報酬月額の<wbr>両立支援特例</span></button><button class="th" data-n="6"><b>7</b><span>4択クイズ</span></button></div>
+</div>
+<p class="hint" id="hint"></p>
+<div class="pick" id="pick">メールに付いている音声ファイルを選ぶと、音声に合わせてスライドが切り替わります（音声はこのページには載せていません。選んだファイルは、この端末の中だけで使います）。<br><input type="file" id="file" accept="audio/*,.m4a"></div>
+
+<div class="btns"><a href="https://skillupjango-ux.github.io/jinji-QA_Game/quiz.html">4択で確かめる（3問）</a><a class="s" href="#text">文字で読む（メールと同じ）</a></div>
+
+<div class="cols " id="text">
+<div class="card f"><h3>前半　大学のニュース・トピックス</h3><div class="in"><div class="empty">年末のため<wbr>48時間以内の<wbr>新着は<wbr>少なめです。<wbr>中部大学は<wbr>直近の<wbr>記事を<wbr>載せています。</div><div class="it"><div class="t"><b>1</b><span><a href="https://www.zaikei.co.jp/releases/3763518/">中部大学｜地域による<wbr>パーキンソン病患者数の<wbr>違いは、<wbr>食生活と<wbr>関係する<wbr>可能性を<wbr>示唆</a></span></div><div class="m">中部大学 プレスリリース（財経新聞掲載）｜12月10日</div><div class="s">平山正昭教授らが、<wbr>日本・台湾・韓国の<wbr>患者と<wbr>健常者、<wbr>計436人の<wbr>腸内細菌を<wbr>比較しました。<wbr>病気の<wbr>有無より<wbr>国・地域による<wbr>違いが<wbr>大きく、<wbr>食生活の<wbr>変化が<wbr>胆汁酸を<wbr>介して<wbr>腸内環境に<wbr>影響するという<wbr>仮説を<wbr>示しています。</div></div><div class="it"><div class="t"><b>2</b><span><a href="https://univ-journal.jp/1004117/">東海圏・私立大学｜愛知産業大学 2027年4月より<wbr>情報学部 通信教育課程を<wbr>新設、<wbr>短期大学通信教育部は<wbr>募集停止</a></span></div><div class="m">大学ジャーナルオンライン｜12月29日</div><div class="s">愛知産業大学（岡崎市）<wbr>は<wbr>2027年4月に、<wbr>オンラインだけで<wbr>卒業できる<wbr>「情報学部 総合情報学科 通信教育課程」<wbr>を<wbr>新設する<wbr>予定です。<wbr>系列の<wbr>短期大学は<wbr>2027年度以降の<wbr>学生募集を<wbr>停止します。</div></div><div class="it"><div class="t"><b>3</b><span><a href="https://reseed.resemom.jp/article/2026/12/25/14885.html">高等教育・行政の<wbr>動き｜大学・学部の<wbr>新設や<wbr>定員増を<wbr>原則抑制へ…文科省</a></span></div><div class="m">リシード（ReseEd）｜12月25日</div><div class="s">文部科学省は<wbr>12月23日、<wbr>大学の<wbr>規模適正化と<wbr>機能強化に<wbr>向けた<wbr>改革の<wbr>方針を<wbr>示し、<wbr>学部などの<wbr>新設や<wbr>定員増を<wbr>原則として<wbr>抑えるとしました。<wbr>経営指導の<wbr>法定化や<wbr>認証評価制度の<wbr>見直しなど<wbr>4つの<wbr>柱で<wbr>進めます。</div></div><div class="sub">ほかの記事（題名とリンクだけ）</div><ul class="more"><li><a href="https://powergrid.chuden.co.jp/news/press/1218754_3281.html">配電分野における<wbr>産学連携会合「中部配電スピリット」<wbr>の<wbr>発足について</a><span>（中部電力パワーグリッド プレスリリース｜<wbr><span class="nw">12月1日）</span></span></li><li><a href="https://www.sugiyama-u.ac.jp/univ/news/ng10350000000i12.html">医療を<wbr>含む<wbr>理系分野での<wbr>女性人材育成に<wbr>向けて 藤田医科大学と<wbr>椙山女学園大学が<wbr>パートナーシップ</a><span>（椙山女学園大学 公式サイト｜<wbr><span class="nw">12月14日）</span></span></li><li><a href="https://bio.nikkeibp.co.jp/atcl/release/26/12/18/29264/">順天堂大と<wbr>名古屋大、<wbr>血液検査と<wbr>MRIで<wbr>パーキンソン病の<wbr>認知症に<wbr>先行する<wbr>脳変化を<wbr>可視化</a><span>（日経バイオテクONLINE｜<wbr><span class="nw">12月18日）</span></span></li><li><a href="https://reseed.resemom.jp/article/2026/12/28/14894.html">過去最大の<wbr>文科省予算案・教職課程の<wbr>憲法学修…文科相12/25会見</a><span>（リシード（ReseEd）｜<wbr><span class="nw">12月28日）</span></span></li><li><a href="https://reseed.resemom.jp/article/2026/12/21/14845.html">私立大学の<wbr>募集停止措置に<wbr>懸念、<wbr>大学行政管理学会が<wbr>要望</a><span>（リシード（ReseEd）｜<wbr><span class="nw">12月21日）</span></span></li><li><a href="https://reseed.resemom.jp/article/2026/12/21/14833.html">大学進学率が<wbr>過去最高、<wbr>国際卓越研究大学の<wbr>東大認定見送り…教育業界ニュースまとめ<wbr>読み</a><span>（リシード（ReseEd）｜<wbr><span class="nw">12月21日）</span></span></li></ul></div></div>
+<div class="card b"><h3>後半　人事の分野</h3><div class="in"><div class="go">ほな、ここから人事やで。</div><div class="it"><div class="t"><b>4</b><span>【研修】<a href="https://gamebiz.jp/news/437131">サイバーエージェント、<wbr>次世代の<wbr>経営人材を<wbr>育てる<wbr>研修の<wbr>参加者を<wbr>43人に</a></span></div><div class="m">gamebiz.jp</div><div class="s">サイバーエージェントの<wbr>開示によると、<wbr>専任部署を<wbr>置き、<wbr>2026年度は<wbr>選抜した<wbr>14人に<wbr>三代目社長研修を<wbr>実施。<wbr>経営者育成の<wbr>参加者は<wbr>16人から<wbr>43人に<wbr>増えました。</div><div class="z1"><img src="img/zou.svg" alt=""><span>人事の目線：管理職の<wbr>後継者を、<wbr>どの<wbr>階層から<wbr>計画的に<wbr>育てるかを<wbr>考える</span></div></div><div class="it"><div class="t"><b>5</b><span>【労働】<a href="https://www.itmedia.co.jp/business/articles/2612/24/news053.html">ソフトバンク、<wbr>聴覚障害のある<wbr>社員132人に<wbr>字幕が<wbr>出る<wbr>スマートグラス</a></span></div><div class="m">itmedia.co.jp</div><div class="s">ソフトバンクは<wbr>聴覚障害のある<wbr>社員の<wbr>提案をきっかけに、<wbr>会話を<wbr>レンズに<wbr>文字で<wbr>映す<wbr>スマートグラスを<wbr>希望者132人に<wbr>配りました。<wbr>準備は<wbr>約2カ月でした。</div><div class="z1"><img src="img/zou.svg" alt=""><span>人事の目線：雇用率の<wbr>達成だけでなく、<wbr>働きやすい<wbr>道具を<wbr>本人の<wbr>声から<wbr>選べるか</span></div></div><div class="it"><div class="t"><b>6</b><span>【労働】<a href="https://roumu.com/archives/134190.html">給与が<wbr>急減した<wbr>翌月から<wbr>標準報酬月額を<wbr>改定できる<wbr>特例、<wbr>2027年1月開始</a></span></div><div class="m">労務ドットコム</div><div class="s">2027年1月から、<wbr>療養・育児・介護との<wbr>両立で<wbr>2等級以上下がり、<wbr>3か月以上続く<wbr>見込みなら、<wbr>下がった<wbr>月の<wbr>翌月から<wbr>改定できます。</div><div class="z1"><img src="img/zou.svg" alt=""><span>人事の目線：時短などを<wbr>申し<wbr>出た<wbr>職員に<wbr>影響を<wbr>説明し、<wbr>同意と<wbr>届出の<wbr>流れを<wbr>決めておく</span></div></div><div class="it"><div class="t"><b>7</b><span>4択クイズ（3問）</span></div><div class="m">ゾウさんのパオーンで、おしまい。</div></div></div></div>
+</div>
+<footer>声：VOICEVOX:WhiteCUL、VOICEVOX:玄野武宏／BGM：「長靴でお出かけ」（甘茶の音楽工房）／効果音：ゾウの鳴き声（効果音ラボ）。報道の内容は、元の記事でご確認ください。</footer>
+</div>
+<script>
+const D={"slides": [{"p": "f", "ttl": "中部大学　地域による<wbr>パーキンソン病患者数の<wbr>違いは、<wbr>食生活と<wbr>関係する<wbr>可能性を<wbr>示唆", "big": "436人", "cap": "<p><b>A<\/b>平山正昭教授らが、<wbr>日本・台湾・韓国の<wbr>患者と<wbr>健常者、<wbr>計436人の<wbr>腸内細菌を<wbr>比較しました。<\/p>"}, {"p": "f", "ttl": "東海圏・私立大学　愛知産業大学 2027年4月より<wbr>情報学部 通信教育課程を<wbr>新設、<wbr>短期大学通信教育部は<wbr>募集停止", "big": "2027年", "cap": "<p><b>A<\/b>愛知産業大学（岡崎市）<wbr>は<wbr>2027年4月に、<wbr>オンラインだけで<wbr>卒業できる<wbr>「情報学部 総合情報学科 通信教育課程」<wbr>を<wbr>新設する<wbr>予定です。<\/p>"}, {"p": "f", "ttl": "高等教育・行政の<wbr>動き　大学・学部の<wbr>新設や<wbr>定員増を<wbr>原則抑制へ…文科省", "big": "23日", "cap": "<p><b>A<\/b>文部科学省は<wbr>12月23日、<wbr>大学の<wbr>規模適正化と<wbr>機能強化に<wbr>向けた<wbr>改革の<wbr>方針を<wbr>示し、<wbr>学部などの<wbr>新設や<wbr>定員増を<wbr>原則として<wbr>抑えるとしました。<\/p>"}, {"p": "b", "ttl": "次世代経営人材の<wbr>育成　サイバーエージェント、<wbr>次世代の<wbr>経営人材を<wbr>育てる<wbr>研修の<wbr>参加者を<wbr>43人に", "big": "16人", "cap": "<p><b>A<\/b>サイバーエージェントの<wbr>開示によると、<wbr>専任部署を<wbr>置き、<wbr>2026年度は<wbr>選抜した<wbr>14人に<wbr>三代目社長研修を<wbr>実施。<\/p><p><b>B<\/b>管理職の<wbr>後継者を、<wbr>どの<wbr>階層から<wbr>計画的に<wbr>育てるかを<wbr>考える<\/p>"}, {"p": "b", "ttl": "障害者雇用の<wbr>質の<wbr>向上　ソフトバンク、<wbr>聴覚障害のある<wbr>社員132人に<wbr>字幕が<wbr>出る<wbr>スマートグラス", "big": "132人", "cap": "<p><b>A<\/b>ソフトバンクは<wbr>聴覚障害のある<wbr>社員の<wbr>提案をきっかけに、<wbr>会話を<wbr>レンズに<wbr>文字で<wbr>映す<wbr>スマートグラスを<wbr>希望者132人に<wbr>配りました。<\/p><p><b>B<\/b>雇用率の<wbr>達成だけでなく、<wbr>働きやすい<wbr>道具を<wbr>本人の<wbr>声から<wbr>選べるか<\/p>"}, {"p": "b", "ttl": "標準報酬月額の<wbr>両立支援特例　給与が<wbr>急減した<wbr>翌月から<wbr>標準報酬月額を<wbr>改定できる<wbr>特例、<wbr>2027年1月開始", "big": "2等級以上", "cap": "<p><b>A<\/b>2027年1月から、<wbr>療養・育児・介護との<wbr>両立で<wbr>2等級以上下がり、<wbr>3か月以上続く<wbr>見込みなら、<wbr>下がった<wbr>月の<wbr>翌月から<wbr>改定できます。<\/p><p><b>B<\/b>時短などを<wbr>申し<wbr>出た<wbr>職員に<wbr>影響を<wbr>説明し、<wbr>同意と<wbr>届出の<wbr>流れを<wbr>決めておく<\/p>"}, {"p": "b", "ttl": "今日のおさらい　4択クイズ", "big": "3問", "cap": "<p><b>A<\/b>サイバーエージェントの<wbr>後継者育成の<wbr>取り<wbr>組みとして、<wbr>正しいものはどれですか。<\/p><p><b>B<\/b>ちょっと<wbr>考えてみてな。<\/p>"}], "timelineUrl": null, "audioUrl": null, "autoSec": 8, "cues": []};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const wbr=s=>esc(s).replace(/([ぁ-ん])(?=[一-龥ァ-ヶ0-9A-Za-z「（])|([、。」）])(?=[^、。」）\s<&])/g,"$&<wbr>").replace(/か<wbr>月/g,"か月");
+const S=D.slides;
+let cur=0,timer=null,audio=null,cues=[],mode="manual";
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+
+function show(n,keepCap){
+ cur=Math.max(0,Math.min(S.length-1,n));const s=S[cur];
+ $("stage").className="stage "+s.p;
+ $("badge").textContent=(s.p=="f"?"前半・大学":"後半・人事")+"｜"+(cur+1)+" / "+S.length;
+ $("ttl").innerHTML=s.ttl;$("big").innerHTML=s.big;
+ if(!keepCap)$("cap").innerHTML=s.cap;
+ document.querySelectorAll(".th").forEach(e=>e.classList.toggle("on",+e.dataset.n===cur));
+ $("prev").disabled=cur==0;$("next").disabled=cur==S.length-1;
+ if(mode=="manual"){$("time").textContent=(cur+1)+" / "+S.length;$("fill").style.width=((cur+1)/S.length*100)+"%"}
+}
+/* 音声あり：秒 t に合わせて、スライドと字幕を決める */
+function atTime(t){
+ let i=-1;for(let k=0;k<cues.length;k++){if(cues[k].t<=t)i=k;else break}
+ if(i<0){show(cues.length?cues[0].slide:0);return}
+ const c=cues[i];
+ const same=[];for(let k=i;k>=0&&cues[k].slide===c.slide&&same.length<2;k--)same.unshift(cues[k]);
+ show(c.slide,true);
+ $("cap").innerHTML=same.map(x=>"<p><b>"+esc(x.who||"")+"</b>"+wbr(x.text||"")+"</p>").join("");
+}
+function setAudio(src){
+ audio=new Audio();audio.preload="metadata";audio.src=src;
+ audio.addEventListener("loadedmetadata",()=>{mode="audio";$("pick").classList.remove("on");$("track").classList.add("seek");$("hint").textContent="音声に合わせて、スライドが切り替わります。章をおすと、そこへ飛びます。";tick()});
+ audio.addEventListener("timeupdate",tick);
+ audio.addEventListener("play",()=>$("play").classList.add("on"));
+ audio.addEventListener("pause",()=>$("play").classList.remove("on"));
+ audio.addEventListener("ended",()=>$("play").classList.remove("on"));
+ audio.addEventListener("error",()=>{if(!D.audioUrl||src!==D.audioUrl)return;audio=null;$("pick").classList.add("on")});
+}
+function tick(){if(!audio)return;const d=audio.duration||0;$("time").textContent=mmss(audio.currentTime)+" / "+mmss(d);$("fill").style.width=d?(audio.currentTime/d*100)+"%":"0";atTime(audio.currentTime)}
+function startAuto(){if(timer)return;$("play").classList.add("on");timer=setInterval(()=>{if(cur>=S.length-1){stopAuto();return}show(cur+1)},D.autoSec*1000)}
+function stopAuto(){clearInterval(timer);timer=null;$("play").classList.remove("on")}
+
+document.querySelectorAll(".th").forEach(e=>e.onclick=()=>go(+e.dataset.n));
+function go(n){
+ if(mode=="audio"&&audio){const c=cues.find(x=>x.slide===n);if(c){audio.currentTime=c.t;tick();return}}
+ show(n);
+}
+$("prev").onclick=()=>go(cur-1);$("next").onclick=()=>go(cur+1);
+$("play").onclick=()=>{
+ if(mode=="audio"&&audio){audio.paused?audio.play():audio.pause();return}
+ timer?stopAuto():startAuto();
+};
+$("track").onclick=e=>{if(mode!="audio"||!audio.duration)return;const r=$("track").getBoundingClientRect();audio.currentTime=(e.clientX-r.left)/r.width*audio.duration};
+document.addEventListener("keydown",e=>{if(e.key=="ArrowRight")go(cur+1);if(e.key=="ArrowLeft")go(cur-1)});
+$("file").onchange=e=>{const f=e.target.files[0];if(f)setAudio(URL.createObjectURL(f))};
+
+$("hint").textContent="音声は付いていません。◀ ▶ で自分でめくるか、▶ 再生 で"+D.autoSec+"秒ごとに自動でめくります。";
+show(0);
+/* 音声の時刻表があれば読む（無ければ、めくるだけの形のまま） */
+(async()=>{
+ if(D.cues&&D.cues.length){cues=D.cues.slice().sort((a,b)=>a.t-b.t)}
+ else{
+  if(!D.timelineUrl)return;
+  try{const r=await fetch(D.timelineUrl);if(!r.ok)return;const j=await r.json();cues=(j.cues||[]).slice().sort((a,b)=>a.t-b.t)}catch(_){return}
+ }
+ if(!cues.length)return;
+ const q=new URLSearchParams(location.search).get("t");
+ if(q!==null){mode="audio";atTime(+q);return}
+ if(D.audioUrl)setAudio(D.audioUrl);else{$("pick").classList.add("on");$("hint").textContent="◀ ▶ でめくれます。メールの音声を下で選ぶと、音声に合わせて切り替わります。"}
+})();
+</script></body></html>

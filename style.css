@@ -1317,3 +1317,7 @@ a {
   color: var(--ink-quiet);
   font-size: 14px;
 }
+/* 全問正解のとき、パオやんがひとこと言う（朝刊アプリとの行き来） */
+.pao-say{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line-box);border-radius:16px;padding:8px 12px;margin:8px 0}
+.pao-say img{width:48px;height:48px;flex:none;background:var(--sun-tint);border-radius:50%;padding:3px}
+.pao-say p{margin:0;word-break:keep-all;text-wrap:balance;font-weight:bold;font-size:16px;line-height:1.5;color:var(--accent)}
