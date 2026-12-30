@@ -378,11 +378,11 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
   let 声 = null, 章 = [], 引き継ぐ = false, 見張り = null;
   app.innerHTML = '<div class="sl f" id="sl"><div class="bg bgf"></div><div class="bg bgb"></div><div class="in">' +
     '<div class="segs" id="sg"></div><div class="pbar"><button class="x" id="home" aria-label="ホームへ">×</button><span class="badge" id="bd"></span><span class="c" id="cn"></span></div>' +
-    '<div id="area" style="flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto"><div class="mid"><span class="tag" id="tg"></span><h2 id="tt"></h2><div class="numcard"><div class="big" id="bg"></div><div class="bignote" id="bn"></div></div></div>' +
-    '<div class="bubbles" id="bb" aria-live="polite"></div></div>' +
+    '<div id="area" class="area"><div class="mid" id="mid"><span class="tag" id="tg"></span><h2 id="tt"></h2><div class="stage" id="stg"></div><div class="numcard"><div class="big" id="bg"></div><div class="bignote" id="bn"></div></div></div>' +
+    '<div class="bubbles" id="bb" aria-live="polite"></div><a class="rd" id="rd" target="_blank" rel="noopener"></a></div><div class="flip" id="fp" aria-hidden="true"><i class="fl"></i><img class="fz" src="img/zou.svg" alt=""></div>' +
     '<div class="ctl"><button id="prev" aria-label="前へ">◀</button><button class="pp" id="pp" aria-label="止める・動かす" style="width:46px;height:46px;background:rgba(255,255,255,.65);color:inherit;border:0">⏸</button><button id="next" aria-label="次へ">▶</button><span class="time" id="tm"></span></div>' +
     '<div class="hint" id="ht">右タップで次へ ・ 左で戻る ・ 長押しで止める</div>' +
-    '<p class="credit" id="cr" style="margin:0 0 6px;font-size:13px;color:inherit;opacity:.85"></p></div></div>';
+    '<div class="crline"><button class="crbtn" id="crb" aria-expanded="false">クレジット ▾</button><p class="credit sl-credit hidden" id="cr"></p></div></div></div>';
   const sl = document.getElementById("sl"), $ = id => document.getElementById(id);
   const 行の長さ = t => Math.max(2200, t.length * 150 + 1200);
   const 数を数える = (el, 文) => {
@@ -401,6 +401,119 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
   const mm = t => Math.floor(t / 60) + ":" + pad(Math.floor(t % 60));
   // 今の声の位置で、どの枚のどの行か
   const 今の章 = t => { let k = -1; for (let x = 0; x < 章.length; x++) { if (章[x].t <= t + 0.05) k = x; else break; } return k; };
+  // 見出し・数字・吹き出しが画面の高さに収まるよう、長いときは字を小さくする（上が切れないように）
+  // 話題の中のどの吹き出しでも収まる大きさを、話題の頭で1回だけ決める（吹き出しが替わっても見出しが上下しない）
+  const 吹き出し = 行 => '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
+  function 収める() {
+    const a = $("area"), bb = $("bb"), 元 = bb.innerHTML;
+    const 行々 = S[i].lines.concat(章.filter(c => c.i === i).map(c => ({ who: c.who, text: c.text })));
+    const 入る = () => { for (const x of 行々) { bb.innerHTML = 吹き出し(x); if (a.scrollHeight > a.clientHeight + 1) return false; } return true; };
+    a.classList.remove("fit1", "fit2", "fit3");
+    for (const k of ["fit1", "fit2", "fit3"]) { if (入る()) break; a.classList.add(k); }
+    bb.innerHTML = 元;
+  }
+  // ---- 動き（2026-12-30 夜）：問いかけ・キーワード（B）・数字（A）・パオやんの反応（C）・元の記事ボタン
+  // どれも「その枚の中の秒」から画面の状態を決める。声があれば声の時刻、声なしなら字幕の長さで進む時計（経過）から。
+  // 素材は today.json の slides[].ask・key・num・react（app_build.py）。無い話題は、今までの大きな数字の見せ方のまま。
+  const 控えめ = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 「動きを減らす」：動きは出さず、状態だけ切りかえる
+  const clamp = x => Math.max(0, Math.min(1, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+  let 計画 = null, 経過 = 0, 札の状態 = "", 最初の描画 = true, 前の枚 = -1, 動き見張り = null, 前の時計 = 0, 舞台 = {};
+  function 計画を作る() {
+    const s = S[i]; let 行 = [], 始 = 0, 終 = 0;
+    if (声) {
+      const cs = 章.filter(c => c.i === i);
+      if (cs.length) {
+        始 = i === 0 ? 0 : cs[0].t;
+        const 次 = 章.find(c => c.i > i);
+        const 末 = 次 ? 次.t : ((声.duration && isFinite(声.duration)) ? 声.duration : cs[cs.length - 1].t + 6);
+        行 = cs.map((c, k) => ({ s: c.t - 始, e: (k + 1 < cs.length ? cs[k + 1].t : 末) - 始, text: c.text, who: c.who }));
+        終 = 末 - 始;
+      }
+    }
+    const 声の計画 = 行.length > 0;
+    if (!声の計画) { let t = 0; 行 = s.lines.map(x => { const d = 行の長さ(x.text) / 1000; const r = { s: t, e: t + d, text: x.text, who: x.who }; t += d; return r; }); 終 = t; }
+    const 要 = 行.find(x => x.who === "hana" && x.text.length >= 25) || 行[0] || { s: 0, e: 3 };
+    // 声がその言葉に来たあたり（行の中の文字の位置から見積もる）
+    const 当たり = hit => { if (!hit) return null; for (const x of 行) { const k = x.text.indexOf(hit); if (k >= 0) return x.s + k / Math.max(1, x.text.length) * (x.e - x.s) * 0.9 - 0.15; } return null; };
+    const hit = (s.key && (s.key.hit || s.key.word)) || (s.num && (s.num.hit || "")) || "";
+    const 当 = 当たり(hit);
+    return { i: i, 声: 声の計画, 始: 始, 行: 行, 終: 終, 問始: 要.s, 問終: Math.max(要.s + 4.8, Math.min(当 == null ? 0 : 当 + 0.3, 要.s + 16)), 当: 当 == null ? 要.s + 2 : Math.max(0, 当) };
+  }
+  function 局所() {
+    if (!計画) return 0;
+    if (声 && 計画.声) return 声.currentTime - 計画.始;
+    const L = 計画.行[Math.min(l, 計画.行.length - 1)] || { s: 0, e: 1 };
+    return L.s + Math.min(経過 / 1000, L.e - L.s);
+  }
+  function 舞台を作る(s) {
+    const st = $("stg"); 舞台 = {};
+    if (s.key) {
+      const k = s.key;
+      st.className = "stage kw";
+      st.innerHTML = '<div class="kwp" id="kp">' + wbr(k.pre || "") + '</div><div class="kwl"><span class="kww" id="kw">' + wbr(k.word) + '</span></div><div class="kwq" id="kq">' + wbr(k.post || "") + '</div>';
+    } else if (s.num) {
+      const n = s.num, 単位 = esc(n.unit || "");
+      st.className = "stage num k-" + n.kind;
+      const 札 = '<div class="nlb">' + wbr(n.label || "") + '</div>';
+      if (n.kind === "count") st.innerHTML = 札 + '<div class="nv"><small class="fr">' + (n.from || 0) + '→</small><b id="nv">' + (n.from || 0) + '</b><small>' + 単位 + '</small></div>';
+      else if (n.kind === "dots") st.innerHTML = 札 + '<div class="nv"><b id="nv">0</b><small>' + 単位 + '</small></div><div class="dots" id="dt">' + "<b></b>".repeat(Math.min(300, n.to)) + '</div>';
+      else if (n.kind === "cal") st.innerHTML = 札 + '<div class="cal"><div class="cy">' + esc(n.year) + '年</div><div class="cm"><em id="cq">？</em><span id="cf"><b>' + esc(n.month) + '</b><small>月</small></span></div></div>';
+      else st.innerHTML = "";
+    } else { st.className = "stage"; st.innerHTML = ""; return; }
+    if (s.react === "surprise") st.insertAdjacentHTML("beforeend", '<img class="pop" id="pp2" src="img/zou.svg" alt=""><span class="star" id="sr">!</span>');
+    舞台 = { kp: $("kp"), kw: $("kw"), kq: $("kq"), nv: $("nv"), dt: $("dt"), cq: $("cq"), cf: $("cf"), pop: $("pp2"), sr: $("sr"), 点: 0 };
+    if (舞台.dt) 舞台.dots = [...舞台.dt.children];
+  }
+  function 元の記事を用意する(s) {
+    const a = $("rd");
+    if (/^https?:\/\//.test(s.url || "")) { a.href = s.url; a.innerHTML = '<b>元の記事を読む</b><span>' + esc(s.source || "") + ' ›</span>'; a.classList.remove("hidden"); }
+    else { a.removeAttribute("href"); a.classList.add("hidden"); }
+    a.classList.remove("on");
+  }
+  function めくる() {   // 話題の変わり目：パオやんが紙をめくる
+    if (控えめ || Q.get("at") != null) return;
+    const f = $("fp"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+  }
+  function 動かす() {
+    if (!sl.isConnected) return;
+    if (!計画 || 計画.i !== i || 計画.声 !== !!(声 && 章.some(c => c.i === i))) 計画 = 計画を作る();
+    const s = S[i], P = 計画, t = 局所(), Th = P.当;
+    // 上の札：話題の最初は問いかけ、そのあとは話題名
+    const 問う = !!s.ask && t >= P.問始 && t < P.問終;
+    if ((問う ? "a" : "t") !== 札の状態) { 札の状態 = 問う ? "a" : "t"; const g = $("tg"); g.className = "tag" + (問う ? " ask" : ""); g.textContent = 問う ? s.ask : (s.tag || ""); }
+    const e = 控えめ ? (x => x >= 1 ? 1 : 0) : ease;   // 動きを減らす端末では、途中を作らず切りかえるだけ
+    if (s.key) {   // B：言葉。声がその言葉に来たあたりで大きく出て、下線が引かれる
+      const r = e((t - Th) / 0.7);
+      舞台.kp.style.opacity = e((t - Math.min(P.問始, Th - 1.0)) / 0.6);
+      舞台.kw.style.opacity = r; 舞台.kw.style.transform = 控えめ ? "" : "translateY(" + 14 * (1 - r) + "px) scale(" + (0.92 + 0.08 * r) + ")";
+      舞台.kw.style.setProperty("--ul", 100 * e((t - Th - 0.35) / 0.8) + "%");
+      舞台.kq.style.opacity = e((t - Th - 0.9) / 0.6);
+    } else if (s.num) {   // A：数字や年月
+      const n = s.num, Tn = Math.min(Th, 0.5), u = e((t - Tn) / 1.0);   // 見出しの数とぶつからないよう、話題の頭で約1秒で数え終える
+      if (n.kind === "count") 舞台.nv.textContent = Math.round((n.from || 0) + (n.to - (n.from || 0)) * u).toLocaleString("en-US");
+      else if (n.kind === "dots") {
+        const c = Math.round(n.to * u); 舞台.nv.textContent = c;
+        if (c !== 舞台.点) { 舞台.dots.forEach((d, k) => { d.className = k < c ? "on" : ""; }); 舞台.点 = c; }
+      } else if (n.kind === "cal") {
+        const f = e((t - Th) / 0.8);
+        舞台.cq.style.opacity = 1 - clamp(f * 4);
+        舞台.cf.style.opacity = f; 舞台.cf.style.transform = 控えめ ? "" : "perspective(450px) rotateX(" + (-85 * (1 - f)) + "deg)";
+      }
+    }
+    if (舞台.pop) {   // C：意外な数字で、パオやんがびっくり
+      const q = 控えめ ? (t >= Th + 1.1 && t < Th + 2.6 ? 1 : 0) : Math.sin(Math.PI * clamp((t - (Th + 1.1)) / 1.5));
+      舞台.pop.style.opacity = clamp(q * 3); 舞台.pop.style.transform = 控えめ ? "" : "translateY(" + (-14 * q) + "px) rotate(" + (-8 * q) + "deg) scale(" + (1 + 0.1 * q) + ")";
+      舞台.sr.style.opacity = clamp(q * 2); 舞台.sr.style.transform = 控えめ ? "" : "scale(" + (0.6 + 0.5 * q) + ") rotate(14deg)";
+    }
+    // 話題の終わり：出典つきの「元の記事を読む」を光らせる
+    const rd = $("rd"); if (rd) rd.classList.toggle("on", t >= Math.max(P.問終, P.終 - 6));
+  }
+  const 動きを回す = now => {
+    if (!sl.isConnected) return;
+    if (前の時計 && !声 && !止めている && !押し中) 経過 += Math.min(100, now - 前の時計);
+    前の時計 = now; 動かす(); 動き見張り = requestAnimationFrame(動きを回す);
+  };
+
   function 描く(再描画) {
     const s = S[i];
     sl.className = "sl " + s.p;
@@ -412,17 +525,25 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     }
     $("sg").innerHTML = S.map((_, k) => '<i style="--f:' + (k < i ? 100 : k === i ? 進み : 0) + '%"></i>').join("");
     if (再描画) {
-      $("tg").textContent = s.tag || ""; $("tt").innerHTML = wbr(s.ttl);
-      if (s.big) 数を数える($("bg"), s.big); else $("bg").innerHTML = "";
-      $("bn").innerHTML = s.big && s.bigNote ? wbr(s.bigNote) : "";
+      $("tt").innerHTML = wbr(s.ttl);
+      札の状態 = ""; 計画 = null; 舞台を作る(s);
+      const 舞台あり = !!(s.key || s.num);   // 動きの素材があれば、大きな数字の所を舞台に置きかえる
+      $("mid").classList.toggle("stg-on", 舞台あり);
+      if (s.big && !舞台あり) 数を数える($("bg"), s.big); else { cancelAnimationFrame(数える); $("bg").innerHTML = ""; }
+      $("bn").innerHTML = s.big && s.bigNote && !舞台あり ? wbr(s.bigNote) : "";
+      元の記事を用意する(s);
+      if (!最初の描画 && 前の枚 !== i) めくる();
+      前の枚 = i; 最初の描画 = false;
     }
     const 行 = s.lines[Math.min(l, s.lines.length - 1)];
     const 前の吹き出し = $("bb").dataset.k, 今 = i + ":" + l;
     if (再描画 || 前の吹き出し !== 今) {
-      $("bb").dataset.k = 今;
-      $("bb").innerHTML = '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
-    }
+      $("bb").dataset.k = 今; 経過 = 0;
+      $("bb").innerHTML = 吹き出し(行);
+      if (再描画) 収める();
+    } else if (再描画) 収める();
     位置を書く({ i: i, t: 声 ? 声.currentTime : 0, mode: 声 ? "voice" : "slides" });
+    動かす();
   }
   // ---- 声なし（字幕の長さでめくる）
   function 次の行() {
@@ -440,7 +561,12 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     if (!声) return;
     const k = 今の章(声.currentTime);
     const c = k >= 0 ? 章[k] : { i: 0, l: 0 };
-    if (c.i >= N) { 引き継ぐ = true; 位置を書く({ i: N, done: true }); おわりを出す(声, 章); return; }
+    if (c.i >= N) {
+      // おわりの画面へ声ごと引き継ぐ。スライド側の見張りと ended は外す（残ると、おわりの画面を作り直して声を止めてしまう）
+      引き継ぐ = true; const 渡す = 声; 声 = null; cancelAnimationFrame(見張り);
+      渡す.onended = null; 渡す.onplay = null; 渡す.onpause = null;
+      位置を書く({ i: N, done: true }); おわりを出す(渡す, 章); return;
+    }
     const 枚が変わる = c.i !== i;
     i = c.i; l = c.l;
     描く(枚が変わる);
@@ -463,7 +589,7 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     if (声) { try { 声.pause(); } catch (_) { /* もう止まっている */ } }
     声 = null; cancelAnimationFrame(見張り);
     $("tm").textContent = ""; $("cr").textContent = "声・BGM・効果音は、読みこめなかったので字幕だけで流しています。" + 再利用の注意;
-    if (文) $("ht").textContent = 文;
+    if (文) { $("ht").textContent = 文; $("ht").classList.remove("gone"); }
     止まりを直す(); 待つ();
   }
   const 止まりを直す = () => { const 止 = 声 ? 声.paused : 止めている; $("pp").textContent = 止 ? "▶" : "⏸"; };
@@ -495,11 +621,19 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
   const キー = e => { if (e.key === "ArrowRight") { clearTimeout(タイマー); 次の行(); } else if (e.key === "ArrowLeft") 前へ(); else if (e.key === " ") { e.preventDefault(); $("pp").click(); } };
   document.addEventListener("keydown", キー);
   止める道具.push(() => {
-    clearTimeout(タイマー); clearTimeout(長押し); cancelAnimationFrame(数える); cancelAnimationFrame(見張り); document.removeEventListener("keydown", キー);
+    clearTimeout(タイマー); clearTimeout(長押し); cancelAnimationFrame(数える); cancelAnimationFrame(見張り); cancelAnimationFrame(動き見張り); document.removeEventListener("keydown", キー);
     if (声 && !引き継ぐ) { 声.pause(); }
   });
   if (知らせ) $("ht").textContent = 知らせ;
+  const 説明を消す = setTimeout(() => { const h = $("ht"); if (h) h.classList.add("gone"); }, 知らせ ? 7000 : 4000);
+  止める道具.push(() => clearTimeout(説明を消す));
+  $("crb").onclick = e => { e.stopPropagation(); const 開く = $("cr").classList.toggle("hidden") === false; $("crb").setAttribute("aria-expanded", 開く); $("crb").textContent = 開く ? "クレジット ▴" : "クレジット ▾"; 収める(); };
+  window.addEventListener("resize", 収める); 止める道具.push(() => window.removeEventListener("resize", 収める));
   l = Math.min(l, S[i].lines.length - 1);
+  // 元の記事ボタン：押してもスライドは進まない（タップ・長押しの受けから外す）。開くときは声を止める（戻ってきたところから続けられる）
+  ["pointerdown", "pointerup", "pointercancel", "click"].forEach(ev => $("rd").addEventListener(ev, e => e.stopPropagation()));
+  $("rd").addEventListener("click", () => { if (声 && !声.paused) 声.pause(); });
+  動き見張り = requestAnimationFrame(動きを回す);
 
   // 声を使う：タップの中で再生を始める（iPhone は、タップの外からは鳴らせない）
   if (声を使う && 声あり()) {
@@ -507,7 +641,6 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     声 = new Audio();
     声.preload = "auto"; 声.setAttribute("playsinline", ""); 声.src = D.audio.url;
     $("cr").innerHTML = クレジット();
-    $("cr").className = "credit sl-credit";
     $("ht").textContent = "右タップで次へ ・ 左で戻る ・ 長押しで止める（声も動きます）";
     const 試し = Q.get("at") != null ? Number(Q.get("at")) : null;   // 試し用：?view=voice&at=秒 で、その秒に止めて見せる
     const 始め = 試し != null ? 試し : (() => { const c = 章.find(x => x.i === i); return 位置を読む().mode === "voice" && 位置を読む().t > 1 && 番号 > 0 ? 位置を読む().t : (c ? (i === 0 ? 0 : c.t) : 0); })();
@@ -516,15 +649,15 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     声.onplay = 止まりを直す; 声.onpause = 止まりを直す;
     声.onended = () => { 位置を書く({ i: N, done: true }); 引き継ぐ = false; おわりを出す(); };
     声.onerror = () => 声なしに戻る("声を読みこめなかったので、字幕だけで流しています。");
-    const 回す = () => { if (!声) return; if (!声.paused) 声に合わせる(); 見張り = requestAnimationFrame(回す); };
+    const 回す = () => { if (!声) return; if (!声.paused) 声に合わせる(); if (声) 見張り = requestAnimationFrame(回す); };
     見張り = requestAnimationFrame(回す);
     描く(true);
     $("tm").textContent = "0:00";
     if (試し != null) { 声.addEventListener("loadedmetadata", () => { 声.currentTime = 試し; 声に合わせる(); }, { once: true }); 声.addEventListener("seeked", 声に合わせる); 声.load(); 止まりを直す(); return; }
-    声.play().then(止まりを直す).catch(() => { 止まりを直す(); $("ht").textContent = "▶ をおすと、声つきで流れます"; });
+    声.play().then(止まりを直す).catch(() => { 止まりを直す(); $("ht").textContent = "▶ をおすと、声つきで流れます"; $("ht").classList.remove("gone"); });
     return;
   }
-  $("cr").textContent = "声・BGM・効果音は、ホームの「今日の朝刊を見る」で流れます。" + 再利用の注意;
+  $("cr").innerHTML = クレジット();   // 声なしで読むときも、開けばクレジットが見える
   止まりを直す(); 描く(true); 待つ();
 }
 
@@ -537,11 +670,19 @@ function おわりを出す(声, 章) {
   app.innerHTML = '<div class="sl end"><div class="in"><div class="endhd"><button class="x" id="home" aria-label="ホームへ">×</button><h2>以上、' + N + 'つの話題でした</h2></div>' +
     '<div class="endlist" id="el"></div>' +
     '<div class="bubbles" id="eb">' + 吹き出し(終) + '</div>' +
-    '<button class="btn g" id="again">もう一度、朝刊を見る</button></div></div>';
-  document.getElementById("el").innerHTML = S.map((s, k) => '<button class="band ' + (s.p === "f" ? "u" : "j") + '" data-k="' + k + '"><span class="lb ' + (s.p === "f" ? "u" : "j") + '">' + (s.p === "f" ? "大学" : "人事") + '</span><br>' + wbr(s.full || s.ttl) + '</button>').join("");
+    '<div class="endbtns" id="eg"><button class="btn g" id="again">もう一度、朝刊を見る</button></div></div></div>';
+  document.getElementById("el").innerHTML = S.map((s, k) => '<div class="erow ' + (s.p === "f" ? "u" : "j") + '"><button class="band ' + (s.p === "f" ? "u" : "j") + '" data-k="' + k + '"><span class="lb ' + (s.p === "f" ? "u" : "j") + '">' + (s.p === "f" ? "大学" : "人事") + '</span> ' + wbr(s.ttl || s.full) + '</button>' +
+    (/^https?:\/\//.test(s.url || "") ? '<a class="ego" href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="元の記事を読む：' + esc(s.source || "") + '">記事<b>›</b></a>' : "") + '</div>').join("");
   document.getElementById("el").querySelectorAll("button").forEach(b => b.onclick = () => 再生する("slides", { i: Number(b.dataset.k), t: 0 }, true));
   document.getElementById("home").onclick = ホームを出す;
   document.getElementById("again").onclick = () => { 位置を書く({ i: 0, t: 0, done: false, mode: "voice" }); 再生する("slides", { i: 0, t: 0 }, true); };
+  // 声が終わったら（または声なしで来たら）、「4択」と「もう一度」を目立たせる
+  const 目立たせる = () => {
+    const g = document.getElementById("eg"); if (!g) return;
+    g.classList.add("done");
+    document.getElementById("again").className = "btn p";
+    const q = document.getElementById("quiz"); if (q) q.classList.add("glow");
+  };
   if (声 && !声.ended && 章) {
     // 声の残り（おさらいの1問など）を、吹き出しで流す。効果音（パオーン）は字幕にしない
     const 残り = 章.filter(c => c.i >= N && !/^パオーン/.test(c.text));
@@ -553,7 +694,9 @@ function おわりを出す(声, 章) {
       見張り = requestAnimationFrame(回す);
     };
     見張り = requestAnimationFrame(回す);
-    声.onended = () => cancelAnimationFrame(見張り);
-    止める道具.push(() => { cancelAnimationFrame(見張り); 声.pause(); });
+    声.onended = () => { cancelAnimationFrame(見張り); 目立たせる(); };
+    止める道具.push(() => { cancelAnimationFrame(見張り); 声.onended = null; 声.pause(); });
+  } else {
+    目立たせる();
   }
 }

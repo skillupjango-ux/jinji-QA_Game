@@ -45,7 +45,14 @@
     }
    ],
    "url": "https://www.zaikei.co.jp/releases/3763518/",
-   "source": "中部大学 プレスリリース（財経新聞掲載）"
+   "source": "中部大学 プレスリリース（財経新聞掲載）",
+   "ask": "病気と地域、差が大きいのは？",
+   "key": {
+    "pre": "腸内細菌を436人で比べると",
+    "word": "国や地域の違い",
+    "post": "のほうが大きい",
+    "hit": "国や地域による違い"
+   }
   },
   {
    "p": "f",
@@ -69,7 +76,15 @@
     }
    ],
    "url": "https://univ-journal.jp/1004117/",
-   "source": "大学ジャーナルオンライン"
+   "source": "大学ジャーナルオンライン",
+   "ask": "新設はいつ？",
+   "num": {
+    "kind": "cal",
+    "label": "新設の予定",
+    "year": 2027,
+    "month": 4,
+    "hit": "2027年4月"
+   }
   },
   {
    "p": "f",
@@ -89,7 +104,14 @@
     }
    ],
    "url": "https://reseed.resemom.jp/article/2026/12/25/14885.html",
-   "source": "リシード（ReseEd）"
+   "source": "リシード（ReseEd）",
+   "ask": "何を抑える方針？",
+   "key": {
+    "pre": "学部の新設や定員増は",
+    "word": "原則抑制",
+    "post": "文科省が方針",
+    "hit": "原則として抑え"
+   }
   },
   {
    "p": "b",
@@ -114,7 +136,17 @@
     }
    ],
    "url": "https://gamebiz.jp/news/437131",
-   "source": "gamebiz.jp"
+   "source": "gamebiz.jp",
+   "ask": "参加者は何人に増えた？",
+   "num": {
+    "kind": "count",
+    "label": "経営者育成の参加者",
+    "from": 16,
+    "to": 43,
+    "unit": "人",
+    "hit": "16人から43人"
+   },
+   "react": "surprise"
   },
   {
    "p": "b",
@@ -135,7 +167,15 @@
     }
    ],
    "url": "https://www.itmedia.co.jp/business/articles/2612/24/news053.html",
-   "source": "itmedia.co.jp"
+   "source": "itmedia.co.jp",
+   "ask": "レンズに何が出る？",
+   "num": {
+    "kind": "dots",
+    "label": "スマートグラスを配る社員",
+    "to": 132,
+    "unit": "人",
+    "hit": "132人"
+   }
   },
   {
    "p": "b",
@@ -160,7 +200,14 @@
     }
    ],
    "url": "https://roumu.com/archives/134190.html",
-   "source": "労務ドットコム"
+   "source": "労務ドットコム",
+   "ask": "何を改定できる？",
+   "key": {
+    "pre": "給与が急減したら",
+    "word": "標準報酬月額",
+    "post": "を改定できる",
+    "hit": "標準報酬月額"
+   }
   }
  ],
  "end": {

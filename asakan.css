@@ -27,7 +27,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 'Yu Gothic UI','Yu Gothic','Hiragino Sans',Meiryo,sans-serif;word-break:keep-all;word-break:auto-phrase;overflow-wrap:break-word;line-break:strict;min-height:100dvh}
 h1,h2,h3,p{margin:0;text-wrap:pretty}
-button{font-family:inherit;cursor:pointer;border:0}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 a{color:inherit}
 #app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(var(--cta-h) + env(safe-area-inset-bottom) + 12px)}
 .hidden{display:none!important}
@@ -128,7 +128,7 @@ textarea.copy{width:100%;height:110px;font:13px/1.4 Consolas,monospace;border:1p
 .big{font-size:clamp(52px,16vw,92px);font-weight:bold;line-height:1.05}
 .bignote{font-size:15px;font-weight:bold;opacity:.92;line-height:1.45}.big small{font-size:.42em;margin-left:2px}
 .sl.b .big{color:var(--j-big)}
-.bubbles{display:flex;flex-direction:column;gap:12px;padding:14px 0 10px;flex:none;min-height:120px;justify-content:flex-start}
+.bubbles{display:flex;flex-direction:column;gap:12px;padding:14px 0 10px;flex:none;min-height:96px;justify-content:flex-start}
 .bb{max-width:88%;border-radius:18px;padding:8px 14px 10px;font-size:clamp(16px,4.4vw,21px);line-height:1.6;position:relative;box-shadow:0 4px 12px rgba(0,0,0,.14);background:#fff;color:var(--ink);animation:up .35s ease}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
 .bb .nm{display:inline-block;font-size:13px;font-weight:bold;border-radius:99px;padding:0 9px;margin-bottom:2px;line-height:1.6}
@@ -141,16 +141,95 @@ textarea.copy{width:100%;height:110px;font:13px/1.4 Consolas,monospace;border:1p
 .sl .ctl b,.sl .ctl button{background:rgba(255,255,255,.65);border:0}
 .sl .sl-credit{font-size:13px;line-height:1.45;opacity:.9}.sl .sl-credit span{display:inline;margin-right:8px}.sl .sl-credit b{color:inherit}
 .sl .ctl .time{color:inherit;opacity:.85}
+/* スライドの真ん中（見出し・数字・吹き出し）。上下の余白は auto で分け、あふれたときも上が切れない（中央寄せは上を切る） */
+.sl .area{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.sl .area .mid{margin-top:clamp(2px,1.5vh,14px)}.sl .area .bubbles{margin-bottom:auto}   /* 見出しは上に固定（吹き出しが替わっても動かない） */
+.sl .area.fit1 h2{font-size:clamp(18px,4.6vw,24px)}.sl .area.fit1 .big{font-size:clamp(40px,12vw,64px)}.sl .area.fit1 .bb{font-size:clamp(15px,4vw,18px)}
+.sl .area.fit2 h2{font-size:17px;line-height:1.4}.sl .area.fit2 .big{font-size:36px}.sl .area.fit2 .bignote{font-size:13px}.sl .area.fit2 .bb{font-size:15px;line-height:1.5}.sl .area.fit2 .bubbles{min-height:0;padding-top:8px}
+.sl .area.fit3 h2{font-size:15px}.sl .area.fit3 .big{font-size:28px}.sl .area.fit3 .bb{font-size:14px}.sl .area.fit3 .tag{font-size:13px}
+.sl .hint.gone{display:none}
+.crline{flex:none;text-align:center;padding:0 0 4px}
+.crbtn{background:none;font-size:13px;color:inherit;opacity:.85;padding:2px 8px;text-decoration:underline}
+.sl .crline .sl-credit{text-align:left;margin:2px 0 4px}
 .sl .hint{text-align:center;font-size:13px;opacity:.9;padding-bottom:8px}
 .sl .held{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:4px 16px;font-size:14px;font-weight:bold}
 .sl.end{background:var(--page);color:var(--ink)}
 .sl.end .in{overflow:auto;padding-bottom:16px}
-.endlist{flex:1;overflow:auto;margin:6px 0}
-.endlist .band{display:block;width:100%;text-align:left;background:#fff;font-size:15px;cursor:pointer}
-.endlist .band.u{background:var(--u-band)}.endlist .band.j{background:var(--j-band)}
+.endlist{flex:none;margin:6px 0}
+.erow{display:flex;gap:6px;margin-bottom:6px}.erow .band{flex:1;margin:0;padding:6px 8px 6px 10px;font-size:14px;line-height:1.45}
+.ego{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;background:#fff;border:2px solid var(--u);color:var(--u-d);font-size:12px;font-weight:bold;line-height:1.1;text-decoration:none}.ego b{font-size:24px;line-height:.9}.erow.j .ego{border-color:var(--j-bar);color:var(--j-ink)}
+.endlist .band{display:block;width:100%;text-align:left;background:#fff;font-size:15px;cursor:pointer;-webkit-appearance:none;appearance:none;font-family:inherit;font-weight:normal}
+/* ボタンの字は iPhone で青（リンクの色）になるので、話題の色の濃い字にそろえる */
+.endlist .band.u{background:var(--u-band);color:var(--u-d)}.endlist .band.j{background:var(--j-band);color:var(--j-ink)}
+.endbtns{flex:none}
+.cta a.glow{box-shadow:0 0 0 4px rgba(22,122,82,.4);font-size:19px;animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 9px rgba(22,122,82,.2);transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.cta a.glow{animation:none}}
 .endhd{display:flex;align-items:center;gap:8px;flex:none}
 .endhd h2{font-size:20px;color:var(--navy-d);margin:0}
 .sl.end .bubbles{min-height:0;padding-top:0}
+
+/* ---- 動き（2026-12-30 夜）：問いかけ・キーワード・数字・パオやんの反応・元の記事ボタン。動かす値は asakan.js が秒から決める ---- */
+.sl .tag{display:inline-block;align-self:flex-start;line-height:26px;min-height:26px}
+.sl .tag.ask{font-size:15px;line-height:22px;padding:2px 14px;border-radius:99px;background:#fff;color:var(--u-d);opacity:1;animation:tagin .4s ease}
+.sl.b .tag.ask{background:var(--j-ink);color:#fff}
+@keyframes tagin{from{opacity:0;transform:translateY(-6px)}}
+.sl .mid.stg-on .numcard{display:none}
+.sl .mid:not(.stg-on) .stage{display:none}
+.nv .fr{font-size:.5em;opacity:.85;margin-right:4px}
+.stage{position:relative;margin-top:8px;display:flex;flex-direction:column;gap:3px;--hl:#ffd54a}
+.sl.b .stage{--hl:#fff}
+/* B：言葉 */
+.kwp,.kwq{font-size:16px;font-weight:bold;line-height:1.5;opacity:0}
+.kwl{padding:2px 0 4px}
+.kww{display:inline;font-size:clamp(30px,9.4vw,42px);font-weight:900;line-height:1.35;padding:0 2px;opacity:0;
+  background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-position:0 100%;background-size:var(--ul,0%) .16em;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sl.b .kww{color:var(--j-big)}
+/* A：数字（数え上げ・人数の点・暦） */
+.nlb{font-size:15px;font-weight:bold;line-height:1.45}
+.nv{font-weight:900;line-height:1.1;font-size:clamp(46px,14vw,66px);font-variant-numeric:tabular-nums}
+.nv small{font-size:.42em;margin-left:3px}
+.sl.b .nv{color:var(--j-big)}
+.dots{display:grid;grid-template-columns:repeat(22,1fr);gap:3px;max-width:250px;margin-top:2px}
+.dots b{aspect-ratio:1;border-radius:50%;background:#fff;opacity:.2;transition:opacity .15s}
+.sl.b .dots b{background:var(--j-big)}
+.dots b.on{opacity:1}
+.cal{width:170px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 5px rgba(0,0,0,.14);color:var(--u-d);text-align:center}
+.sl.b .cal{color:var(--j-big)}
+.cy{background:var(--u-d);color:#fff;font-weight:bold;font-size:20px;line-height:1.5;letter-spacing:2px}
+.sl.b .cy{background:var(--j-ink)}
+.cm{position:relative;height:66px;perspective:450px}
+.cm span,.cm em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform-origin:50% 0}
+.cm em{font-style:normal;font-weight:bold;font-size:22px;opacity:1}
+.cm span{opacity:0}
+.cm b{font-size:48px;font-weight:900;line-height:1}
+.cm small{font-size:22px;font-weight:bold;margin-left:3px}
+/* C：パオやんの反応（びっくり・うなずく・紙をめくる） */
+.stage .pop{position:absolute;right:14px;top:-4px;width:50px;height:50px;background:#fdf1e0;border-radius:50%;padding:3px;border:2px solid #fff;opacity:0}
+.stage .star{position:absolute;right:62px;top:-10px;font:900 30px Georgia,serif;opacity:0;color:#ffd54a;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.sl.b .stage .star{color:var(--j-big);text-shadow:none}
+.bb.p img{transform-origin:50% 90%;animation:nod .9s ease .15s 1}
+@keyframes nod{30%{transform:translateY(5px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}80%{transform:translateY(3px) rotate(-2deg)}}
+.flip{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;visibility:hidden}
+.flip.go{visibility:visible}
+.flip .fl{position:absolute;right:0;bottom:0;width:0;height:0;background:linear-gradient(135deg,transparent 49%,rgba(0,0,0,.18) 50%,#fff 62%,rgba(255,255,255,.9) 100%);animation:fold .8s ease-in forwards}
+.flip .fz{position:absolute;right:6px;bottom:6px;width:56px;height:56px;background:#fdf1e0;border-radius:50%;padding:4px;border:2px solid #fff;animation:zoupage .8s ease-in forwards}
+@keyframes fold{0%{width:0;height:0;opacity:1}85%{width:150%;height:150%;opacity:1}100%{width:170%;height:170%;opacity:0}}
+@keyframes zoupage{0%{transform:translate(0,0) rotate(0);opacity:1}70%{transform:translate(-60px,-90px) rotate(-14deg);opacity:1}100%{transform:translate(-90px,-140px) rotate(-20deg);opacity:0}}
+/* 話題の終わり：出典つきの「元の記事を読む」 */
+.rd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px;padding:8px 14px;border-radius:12px;background:#fff;color:var(--u-d);font-size:15px;font-weight:bold;text-decoration:none;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.sl.b .rd{color:var(--j-ink)}
+.rd b{flex:none;white-space:nowrap}
+.rd span{font-size:15px;font-weight:bold;text-align:right}
+.rd.on{animation:rdglow 1.6s ease-in-out infinite}
+@keyframes rdglow{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.0),0 4px 12px rgba(0,0,0,.16)}50%{box-shadow:0 0 0 5px rgba(255,255,255,.55),0 4px 12px rgba(0,0,0,.16)}}
+.sl .area .rd.hidden{display:none}
+/* 収まらないとき（上が切れないよう、舞台も小さくする） */
+.sl .area.fit1 .stage{margin-top:4px}.sl .area.fit1 .dots{max-width:200px;gap:2px}.sl .area.fit1 .kww{font-size:clamp(26px,8vw,34px)}.sl .area.fit1 .nv{font-size:clamp(38px,11vw,52px)}.sl .area.fit1 .cm{height:54px}.sl .area.fit1 .cm b{font-size:38px}
+.sl .area.fit2 .kww{font-size:26px}.sl .area.fit2 .kwp,.sl .area.fit2 .kwq,.sl .area.fit2 .nlb{font-size:14px;line-height:1.4}.sl .area.fit2 .nv{font-size:34px}.sl .area.fit2 .cal{width:140px}.sl .area.fit2 .cm{height:44px}.sl .area.fit2 .cm b{font-size:30px}.sl .area.fit2 .rd{padding:6px 12px;font-size:14px}.sl .area.fit2 .dots{gap:2px}
+.sl .area.fit3 .kww{font-size:22px}.sl .area.fit3 .nv{font-size:28px}.sl .area.fit3 .cm{height:36px}.sl .area.fit3 .cm b{font-size:24px}.sl .area.fit3 .cy{font-size:15px}.sl .area.fit3 .rd{font-size:13px;padding:5px 10px}
+@media (prefers-reduced-motion:reduce){.sl .tag.ask{animation:none}.bb.p img{animation:none}.flip{display:none}.rd,.rd.on{transition:none;animation:none;transform:none}.dots b{transition:none}}
 @media(min-width:760px){
   body{font-size:16px}
   .vwrap{max-height:calc(100dvh - 300px)}
