@@ -381,6 +381,21 @@ a {
   gap: 10px;
 }
 
+/* 狭い画面では、はみ出さないように箱を縮められるようにし、点は折り返す。さらに狭いときは縦に並べる */
+.zu-numbers .zu-box {
+  min-width: 0;
+}
+
+.zu-dots {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 360px) {
+  .zu-numbers {
+    flex-direction: column;
+  }
+}
+
 .zu-big {
   font-size: 38px;
   font-weight: 800;
