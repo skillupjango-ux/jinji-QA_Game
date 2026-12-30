@@ -242,9 +242,14 @@ function 出題する() {
   出題の場所.className = "block";
   出題の場所.textContent = "";
 
-  出題の場所.appendChild(要素("p", "progress", おまけ
+  const 進み = 要素("p", "progress");
+  // 大学の問題か人事の問題かを札で見せる（枠が無い古い問題は人事。ジャンルが「大学」なら大学）
+  const 大学か = 問題.枠 === "大学" || 問題.ジャンル === "大学";
+  進み.appendChild(要素("span", "waku " + (大学か ? "u" : "j"), 大学か ? "大学" : "人事"));
+  進み.appendChild(document.createTextNode(おまけ
     ? "おまけの1問（" + 日付を読みやすく(問題.出た日) + "の問題）"
     : (いまの番号 + 1) + "問目 ／ " + 出題リスト.length + "問"));
+  出題の場所.appendChild(進み);
 
   if (記録.間違えた問題.includes(問題.問題文)) {
     出題の場所.appendChild(要素("p", "retry-mark", "前に間違えた問題です"));

@@ -4,37 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>今日</title>
-<link rel="stylesheet" href="style.css">
+<title>パオタイムズ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta http-equiv="refresh" content="0; url=asakan.html">
+<script>location.replace("asakan.html" + location.search);</script>
+<style>body{font:16px/1.7 'Yu Gothic UI','Hiragino Sans',Meiryo,sans-serif;background:#f1f4f8;color:#15202b;text-align:center;padding:48px 16px}a{color:#1a4f8b;font-weight:bold}</style>
 </head>
 <body>
-
-<header class="screen-head hero">
-  <p class="hero-greeting" id="あいさつ"></p>
-  <h1 id="今日の日付"></h1>
-  <ul class="stats" id="きょうの数字"></ul>
-  <p class="hero-note hidden" id="古い分の知らせ">今日の分はまだ届いていません。いちばん新しい分を表示しています。</p>
-</header>
-
-<main>
-
-  <div id="トピック一覧"></div>
-
-  <p class="next-action"><a href="quiz.html" id="問題へ進む">今日の問題を解く</a></p>
-
-</main>
-
-<p class="disclaimer">要約と問題はAIが作成しています。実務での判断は、必ず出典のページで確かめてください。</p>
-
-<nav class="tabs">
-  <span class="tab-current">今日</span>
-  <a href="quiz.html">問題</a>
-  <a href="dict.html">辞典</a>
-</nav>
-
-<script src="data.js"></script>
-<script src="zu.js"></script>
-<script src="index.js"></script>
-
+<!-- 前の「人事の朝刊」の入口。パオタイムズ（asakan.html）に案内する（2026-12-30）。前の画面の作りは index.js に残してある -->
+<p><img src="img/zou.svg" alt="" width="64" height="64"></p>
+<p>「人事の朝刊」は「パオタイムズ」になりました。</p>
+<p><a href="asakan.html">パオタイムズを開く</a></p>
 </body>
 </html>

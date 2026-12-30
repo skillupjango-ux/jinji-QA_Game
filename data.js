@@ -2,8 +2,8 @@
 // 画面ごとの処理は index.js / quiz.js / dict.js / topic.js に分けてある。
 
 // アプリの名前と、ひとこと。名前を変えたいときは、ここを直すだけで全部の画面に効く。
-const アプリ名 = "人事の朝刊";
-const アプリのひとこと = "読んで5分、解いて3問";
+const アプリ名 = "パオタイムズ";   // 2026-12-30 決定（旧「人事の朝刊」）。asakan.js の 番組名 と同じにする
+const アプリのひとこと = "大学と人事のニュースを、毎朝";
 
 // 学習記録をどこに置くか。
 //   "ファイル" … 自分のPCで動かすとき。data/users/自分.json に保存する（サーバーが書き込む）
@@ -210,10 +210,7 @@ function 日付を読みやすく(日付) {
 // --- どの画面にも出す飾り（看板と、下のタブの絵） ---------------------------
 
 // 絵（アイコン）の形。色や線の太さは style.css で決める。
-const 看板の絵 =
-  '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-  '<path class="sun" d="M5 17a7 7 0 0 1 14 0z"/>' +
-  '<path class="ray" d="M3 20h18M12 4v3M4.6 8.6l2 2M19.4 8.6l-2 2"/></svg>';
+const 看板の絵 = '<img src="img/zou.svg" alt="">';   // 記者帽のゾウ（パオタイムズのアイコンと同じ）
 
 const タブの絵 = {
   "今日": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/>' +
@@ -240,7 +237,7 @@ function 飾りを付ける() {
   // 1. 画面のいちばん上に、アプリ名の看板を出す
   const 看板 = 要素("div", "brand");
   const リンク = 要素("a", "brand-link");
-  リンク.href = "index.html";
+  リンク.href = "asakan.html";
   const 絵 = 要素("span", "brand-mark");
   絵.innerHTML = 看板の絵;
   const 文字 = 要素("span", "brand-text");
@@ -255,7 +252,7 @@ function 飾りを付ける() {
   document.title = document.title + "｜" + アプリ名;
   const 絵の指定 = document.createElement("link");
   絵の指定.rel = "icon";
-  絵の指定.href = タブに出る絵;
+  絵の指定.href = "icons/icon-192.png";
   document.head.appendChild(絵の指定);
 
   // 3. 自分のPCで開いたときだけ、下のタブに「音声」（バックナンバー）を足す。

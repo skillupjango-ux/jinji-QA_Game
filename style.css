@@ -88,8 +88,13 @@ a {
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
+  background: #fdf1e0;   /* パオタイムズのアイコンと同じ地 */
   box-shadow: var(--shadow);
+}
+
+.brand-mark img {
+  width: 36px;
+  height: 36px;
 }
 
 .brand-mark svg {
@@ -1321,3 +1326,17 @@ a {
 .pao-say{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line-box);border-radius:16px;padding:8px 12px;margin:8px 0}
 .pao-say img{width:48px;height:48px;flex:none;background:var(--sun-tint);border-radius:50%;padding:3px}
 .pao-say p{margin:0;word-break:keep-all;text-wrap:balance;font-weight:bold;font-size:16px;line-height:1.5;color:var(--accent)}
+
+/* 4択の札：大学＝青、人事＝オレンジ（asakan.css の色の設定と同じ色） */
+.waku {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 6px;
+  padding: 0 8px;
+  line-height: 1.7;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.waku.u { background: #1a5fb4; color: #fff; }
+.waku.j { background: #f6b04a; color: #3a2300; }

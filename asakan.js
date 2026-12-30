@@ -68,13 +68,13 @@ async function 起動() {
   try { 記録 = await 学習記録を読む(); } catch (_) { 記録 = null; }
   ctaを作る(true);
   // 通知のタップ（?src=push）は、いつでも今日の朝刊のホームから
-  if (Q.get("resume") === "1" && 位置を読む().i > 0) { 再生する("auto", 位置を読む()); return; }
+  if (Q.get("resume") === "1" && 位置を読む().i > 0) { 再生する("slides", 位置を読む(), false); return; }
   // 深いリンク（試し・通知・ブックマーク用）：?view=list|end|slides|video
   const 見 = Q.get("view");
   if (見 === "list") { 一覧を出す(); return; }
   if (見 === "end") { おわりを出す(); return; }
   if (見 === "slides") { スライドを出す(Number(Q.get("i")) || 0, "", Number(Q.get("l")) || 0, Q.get("pause") === "1"); return; }
-  if (見 === "video") { 動画を出す({ i: 0, t: Number(Q.get("t")) || 0, mode: "video" }); return; }
+  if (見 === "voice") { スライドを出す(Number(Q.get("i")) || 0, "", 0, false, true); return; }
   ホームを出す();
 }
 
@@ -86,13 +86,15 @@ async function 動画の一覧を見る() {
   try { 一覧 = await 読む("data/video_index.json"); } catch (_) { return; }
   const 日 = 一覧 && 一覧.days && 一覧.days[D.date];
   if (!日 || !日.url) return;
-  if (日.kind === "video") D.video.url = 日.url; else if (!D.video.url) D.audio.url = 日.url;
+  // 声（混ぜ終えた m4a）を流して、スライドを時刻表に合わせる。mp4 は流さない（2026-12-30、持ち主の希望）
+  const 声 = 日.audio || (日.kind === "audio" ? 日.url : null);
+  if (声) { D.audio.url = 声; if (日.audioSeconds) D.seconds = 日.audioSeconds; }
 }
 
 // 長さの言い方：動画があれば実際の長さ（10秒きざみ）、無ければ読む時間の目安
 function 長さの言い方() {
   const s = Number(D.seconds) || 0;
-  if (!s || !動画あり()) return "約" + D.minutes + "分";
+  if (!s || !声あり()) return "約" + D.minutes + "分";
   const r = Math.round(s / 10) * 10, m = Math.floor(r / 60), x = r % 60;
   return "約" + (m ? m + "分" : "") + (x ? x + "秒" : "");
 }
@@ -147,16 +149,16 @@ function ホームを出す() {
     } else {
       h += '<button class="btn p" id="go">▶ ' + (今日 ? "今日の" : "") + '朝刊を見る</button>';
     }
-    if (動画あり()) h += '<div class="credit in-hero">' + クレジット() + '</div><button class="btn t" id="text">文字（スライド）で読む</button>';
+    if (声あり()) h += '<div class="credit in-hero">' + クレジット() + '</div><button class="btn t" id="text">声なしで読む</button>';
   }
   h += '</div>';
   h += '<div class="sec"><b>バックナンバー</b><button id="all">ぜんぶ見る ›</button></div><div id="peek"></div>';
   app.innerHTML = h;
   索引を出す(document.getElementById("peek"), 5);
   const q = id => document.getElementById(id);
-  if (q("go")) q("go").onclick = () => 再生する(動画あり() ? "video" : "slides", 途中 ? 位 : { i: 0, t: 0 });
-  if (q("again")) q("again").onclick = () => 再生する(動画あり() ? "video" : "slides", { i: 0, t: 0 });
-  if (q("text")) q("text").onclick = () => 再生する("slides", 途中 ? 位 : { i: 0, t: 0 });
+  if (q("go")) q("go").onclick = () => 再生する("slides", 途中 ? 位 : { i: 0, t: 0 });
+  if (q("again")) q("again").onclick = () => { 位置を書く({ i: 0, t: 0, mode: "voice" }); 再生する("slides", { i: 0, t: 0 }); };
+  if (q("text")) q("text").onclick = () => 再生する("slides", 途中 ? 位 : { i: 0, t: 0 }, false);
   q("all").onclick = 一覧を出す;
   設定を調べる();
   window.scrollTo(0, 0);
@@ -208,12 +210,13 @@ function 設定カード() {
   const 強制 = Q.get("setup");
   const 設定済み = 保存.読む("zou_push", "") === "on";
   const あとで = 保存.読む("zou_later", "") === 今日の日付();
-  if (強制 === "safari" || (!強制 && !標準モード && iOS)) {
-    return '<div class="card"><h2>ホーム画面に置くと、<br>毎朝の通知が届きます</h2><p class="lead">最初の1回だけ。30秒で終わります。</p>' +
+  const もう出さない = 保存.読む("zou_nohome", "") === "1";
+  if (強制 === "safari" || (!強制 && !標準モード && iOS && !もう出さない)) {
+    return '<div class="card" id="homecard"><button class="cardx" id="nohome" aria-label="この案内を閉じる">×</button><h2>ホーム画面に置くと、<br>毎朝の通知が届きます</h2><p class="lead">最初の1回だけ。30秒で終わります。</p>' +
       '<div class="step"><em>1</em><span>画面の下の <span class="share">↑</span>（共有マーク）をおす</span></div>' +
       '<div class="step"><em>2</em><span>「ホーム画面に追加」をえらぶ</span></div>' +
       '<div class="step"><em>3</em><span>ホーム画面に出たゾウのアイコンを開く</span></div>' +
-      '<p class="fine">このままでも、朝刊と4択は読めます。</p></div>';
+      '<p class="fine">このままでも、朝刊と4択は読めます。</p><button class="btn t" id="nohome2">もう出さない</button></div>';
   }
   if (強制 === "home" || (!強制 && 標準モード && !設定済み && !あとで)) {
     return '<div class="card" id="setup"><h2>毎朝の通知をオンにしますか</h2><p class="lead">新しい朝刊ができたら、ロック画面でお知らせします。</p>' +
@@ -245,6 +248,8 @@ async function 通知を登録する() {
 }
 
 function 設定を調べる() {
+  // ホーム画面に置く案内を閉じる（次からは出さない。この端末だけ）
+  ["nohome", "nohome2"].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = () => { 保存.書く("zou_nohome", "1"); const c = document.getElementById("homecard"); if (c) c.remove(); }; });
   const 押す = document.getElementById("pushon");
   if (押す) {
     document.getElementById("later").onclick = () => { 保存.書く("zou_later", 今日の日付()); ホームを出す(); };
@@ -301,10 +306,11 @@ function クレジット(短い) {
   return '<span><b>声</b>：VOICEVOX:WhiteCUL、VOICEVOX:玄野武宏</span><span><b>BGM</b>：「長靴でお出かけ」（甘茶の音楽工房）</span><span><b>効果音</b>：ゾウの鳴き声（効果音ラボ）</span><span>' + 再利用の注意 + '</span>';
 }
 
-function 再生する(モード, 位) {
+// 再生：声があれば声つきのスライド（モーショングラフィック）。mp4 の再生画面（動画を出す）は使わない（ファイルの作りは残す）
+function 再生する(モード, 位, 声を使う = 声あり()) {
   止める();
   if (!D.slides.length) { ホームを出す(); return; }
-  if (モード === "video" || (モード === "auto" && 動画あり())) 動画を出す(位); else スライドを出す(位.i || 0);
+  スライドを出す((位 && 位.i) || 0, "", 0, false, 声を使う && 声あり());
 }
 
 // ---- 動画
@@ -350,18 +356,33 @@ function 動画を出す(位) {
   v.play().catch(() => {});   // 押して開いた直後なので、ふつうは再生される。だめなら大きな再生ボタンのまま
 }
 
-// ---- スライド（声なし・文字で読む）
-function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止める = false) {
+// ---- スライド（モーショングラフィック）。声（m4a）があれば、声の時刻表（audio.cues）に合わせて進める。
+// 声が無い・読めないときだけ、字幕の長さで自動にめくる（前からの動き）。
+// cues の slide は 0 始まり（app_build.py が直したもの）。スライドの枚数以上の番号は「おわり」の字幕。
+function 声の章() {
+  const 章 = [], 数 = {};
+  const N = D.slides.length;
+  (D.audio && D.audio.cues || []).slice().sort((a, b) => a.t - b.t).forEach(c => {
+    const i = Math.min(c.slide, N);
+    const l = 数[i] = (数[i] == null ? 0 : 数[i] + 1);
+    章.push({ t: c.t, i: i, l: l, who: c.who, text: c.text });
+  });
+  return 章;
+}
+const 声あり = () => !!(D.audio && D.audio.url && D.audio.cues && D.audio.cues.length);
+
+function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止める = false, 声を使う = false) {
   const S = D.slides, N = S.length;
   ctaを作る(true);
   let i = Math.max(0, Math.min(N - 1, 番号)), l = Math.max(0, 開始行), タイマー = null, 止めている = 最初から止める, 押し中 = false, 数える = null;
+  let 声 = null, 章 = [], 引き継ぐ = false, 見張り = null;
   app.innerHTML = '<div class="sl f" id="sl"><div class="bg bgf"></div><div class="bg bgb"></div><div class="in">' +
     '<div class="segs" id="sg"></div><div class="pbar"><button class="x" id="home" aria-label="ホームへ">×</button><span class="badge" id="bd"></span><span class="c" id="cn"></span></div>' +
     '<div id="area" style="flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:auto"><div class="mid"><span class="tag" id="tg"></span><h2 id="tt"></h2><div class="numcard"><div class="big" id="bg"></div><div class="bignote" id="bn"></div></div></div>' +
     '<div class="bubbles" id="bb" aria-live="polite"></div></div>' +
-    '<div class="ctl"><button id="prev" aria-label="前へ">◀</button><button class="pp" id="pp" aria-label="止める・動かす" style="width:46px;height:46px;background:rgba(255,255,255,.65);color:inherit;border:0">⏸</button><button id="next" aria-label="次へ">▶</button></div>' +
+    '<div class="ctl"><button id="prev" aria-label="前へ">◀</button><button class="pp" id="pp" aria-label="止める・動かす" style="width:46px;height:46px;background:rgba(255,255,255,.65);color:inherit;border:0">⏸</button><button id="next" aria-label="次へ">▶</button><span class="time" id="tm"></span></div>' +
     '<div class="hint" id="ht">右タップで次へ ・ 左で戻る ・ 長押しで止める</div>' +
-    '<p class="credit" style="margin:0 0 6px;font-size:13px;color:inherit;opacity:.85">声・BGM・効果音は、動画で聞けます（クレジットはホームに）。' + 再利用の注意 + '</p></div></div>';
+    '<p class="credit" id="cr" style="margin:0 0 6px;font-size:13px;color:inherit;opacity:.85"></p></div></div>';
   const sl = document.getElementById("sl"), $ = id => document.getElementById(id);
   const 行の長さ = t => Math.max(2200, t.length * 150 + 1200);
   const 数を数える = (el, 文) => {
@@ -376,38 +397,96 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     };
     数える = requestAnimationFrame(歩);
   };
-  const 整える = 文 => esc(文).replace(/(\d[\d,.]*)(年4月|億円増|億円|万円|兆円|人|％|%|件|社|倍|年度|カ月|か月|校|日|年)/, (_, a, b) => a + "<small>" + b + "</small>");
+  const 整える = 文 => esc(文).replace(/(\d[\d,.]*)(年4月|億円増|億円|万円|兆円|等級以上|人|％|%|件|社|倍|年度|カ月|か月|校|日|年)/, (_, a, b) => a + "<small>" + b + "</small>");
+  const mm = t => Math.floor(t / 60) + ":" + pad(Math.floor(t % 60));
+  // 今の声の位置で、どの枚のどの行か
+  const 今の章 = t => { let k = -1; for (let x = 0; x < 章.length; x++) { if (章[x].t <= t + 0.05) k = x; else break; } return k; };
   function 描く(再描画) {
     const s = S[i];
     sl.className = "sl " + s.p;
     $("bd").textContent = s.p === "f" ? "前半・大学" : "後半・人事"; $("cn").textContent = (i + 1) + " / " + N;
-    $("sg").innerHTML = S.map((_, k) => '<i style="--f:' + (k < i ? 100 : k === i ? Math.round((l + 1) / s.lines.length * 100) : 0) + '%"></i>').join("");
+    let 進み = Math.round((l + 1) / s.lines.length * 100);
+    if (声) {   // 声のときは、その枚の中の時間の進みで棒を伸ばす
+      const 始 = (章.find(c => c.i === i) || { t: 0 }).t, 次 = 章.find(c => c.i > i), 終 = 次 ? 次.t : (声.duration || 始 + 1);
+      進み = Math.max(0, Math.min(100, (声.currentTime - 始) / Math.max(0.5, 終 - 始) * 100));
+    }
+    $("sg").innerHTML = S.map((_, k) => '<i style="--f:' + (k < i ? 100 : k === i ? 進み : 0) + '%"></i>').join("");
     if (再描画) {
       $("tg").textContent = s.tag || ""; $("tt").innerHTML = wbr(s.ttl);
       if (s.big) 数を数える($("bg"), s.big); else $("bg").innerHTML = "";
       $("bn").innerHTML = s.big && s.bigNote ? wbr(s.bigNote) : "";
     }
-    const 行 = s.lines[l];
-    $("bb").innerHTML = '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
-    位置を書く({ i: i, t: 0, mode: "slides" });
+    const 行 = s.lines[Math.min(l, s.lines.length - 1)];
+    const 前の吹き出し = $("bb").dataset.k, 今 = i + ":" + l;
+    if (再描画 || 前の吹き出し !== 今) {
+      $("bb").dataset.k = 今;
+      $("bb").innerHTML = '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
+    }
+    位置を書く({ i: i, t: 声 ? 声.currentTime : 0, mode: 声 ? "voice" : "slides" });
   }
+  // ---- 声なし（字幕の長さでめくる）
   function 次の行() {
+    if (声) { 声で次(); return; }
     if (l + 1 < S[i].lines.length) { l++; 描く(false); 待つ(); } else 次へ();
   }
   function 次へ() { if (i + 1 >= N) { 位置を書く({ i: N, done: true }); おわりを出す(); return; } i++; l = 0; 描く(true); 待つ(); }
-  function 前へ() { clearTimeout(タイマー); if (l > 0) { l--; 描く(false); } else if (i > 0) { i--; l = 0; 描く(true); } else 描く(true); 待つ(); }
-  function 待つ() { clearTimeout(タイマー); if (止めている || 押し中) return; タイマー = setTimeout(次の行, 行の長さ(S[i].lines[l].text)); }
-  const 止まりを直す = () => { $("pp").textContent = 止めている ? "▶" : "⏸"; };
-  $("pp").onclick = () => { 止めている = !止めている; 止まりを直す(); 止めている ? clearTimeout(タイマー) : 待つ(); };
-  $("prev").onclick = 前へ; $("next").onclick = () => { clearTimeout(タイマー); 次へ(); };
+  function 前へ() {
+    if (声) { 声で前(); return; }
+    clearTimeout(タイマー); if (l > 0) { l--; 描く(false); } else if (i > 0) { i--; l = 0; 描く(true); } else 描く(true); 待つ();
+  }
+  function 待つ() { clearTimeout(タイマー); if (声 || 止めている || 押し中) return; タイマー = setTimeout(次の行, 行の長さ(S[i].lines[l].text)); }
+  // ---- 声あり（声の位置に合わせる）
+  function 声に合わせる() {
+    if (!声) return;
+    const k = 今の章(声.currentTime);
+    const c = k >= 0 ? 章[k] : { i: 0, l: 0 };
+    if (c.i >= N) { 引き継ぐ = true; 位置を書く({ i: N, done: true }); おわりを出す(声, 章); return; }
+    const 枚が変わる = c.i !== i;
+    i = c.i; l = c.l;
+    描く(枚が変わる);
+    $("tm").textContent = mm(声.currentTime) + " / " + mm(声.duration || 0);
+  }
+  function 声で次() { const k = 今の章(声.currentTime); if (k + 1 < 章.length) 声.currentTime = 章[k + 1].t; else 声.currentTime = 声.duration || 声.currentTime; 声に合わせる(); }
+  function 声で前() {
+    const k = 今の章(声.currentTime);
+    if (k < 0) { 声.currentTime = 0; 声に合わせる(); return; }
+    声.currentTime = (声.currentTime - 章[k].t > 1.5 || k === 0) ? 章[k].t : 章[k - 1].t; 声に合わせる();
+  }
+  function 枚へ(向き) {   // ◀ ▶ のボタンは、話題（枚）ごとに動く
+    if (!声) { 向き > 0 ? (clearTimeout(タイマー), 次へ()) : 前へ(); return; }
+    const 目当て = 向き > 0 ? i + 1 : (声.currentTime - ((章.find(c => c.i === i) || { t: 0 }).t) > 2 ? i : i - 1);
+    const c = 章.find(x => x.i === Math.max(0, 目当て));
+    声.currentTime = c ? c.t : (声.duration || 0);
+    声に合わせる();
+  }
+  function 声なしに戻る(文) {
+    if (声) { try { 声.pause(); } catch (_) { /* もう止まっている */ } }
+    声 = null; cancelAnimationFrame(見張り);
+    $("tm").textContent = ""; $("cr").textContent = "声・BGM・効果音は、読みこめなかったので字幕だけで流しています。" + 再利用の注意;
+    if (文) $("ht").textContent = 文;
+    止まりを直す(); 待つ();
+  }
+  const 止まりを直す = () => { const 止 = 声 ? 声.paused : 止めている; $("pp").textContent = 止 ? "▶" : "⏸"; };
+  $("pp").onclick = () => {
+    if (声) { 声.paused ? 声.play().catch(() => {}) : 声.pause(); return; }
+    止めている = !止めている; 止まりを直す(); 止めている ? clearTimeout(タイマー) : 待つ();
+  };
+  $("prev").onclick = () => 枚へ(-1); $("next").onclick = () => 枚へ(1);
   $("home").onclick = ホームを出す;
   // 右タップで次・左で戻る・長押しで止まる
-  let 長押し = null, 押した = 0, 長押しした = false;
+  let 長押し = null, 長押しした = false, 押す前に流れていた = false;
   const area = $("area");
-  area.addEventListener("pointerdown", e => { 押した = e.clientX; 長押しした = false; 長押し = setTimeout(() => { 長押しした = true; 押し中 = true; clearTimeout(タイマー); const h = document.createElement("div"); h.className = "held"; h.id = "held"; h.textContent = "止めています"; sl.appendChild(h); }, 380); });
+  area.addEventListener("pointerdown", () => {
+    長押しした = false;
+    長押し = setTimeout(() => {
+      長押しした = true; 押し中 = true; clearTimeout(タイマー);
+      if (声) { 押す前に流れていた = !声.paused; 声.pause(); }
+      const h = document.createElement("div"); h.className = "held"; h.id = "held"; h.textContent = "止めています"; sl.appendChild(h);
+    }, 380);
+  });
   const 離す = e => {
     clearTimeout(長押し);
-    if (長押しした) { 押し中 = false; const h = $("held"); if (h) h.remove(); 待つ(); return; }
+    if (長押しした) { 押し中 = false; const h = $("held"); if (h) h.remove(); if (声 && 押す前に流れていた) 声.play().catch(() => {}); 待つ(); 長押しした = false; return; }
     if (e.type !== "pointerup") return;
     const r = area.getBoundingClientRect();
     if ((e.clientX - r.left) < r.width * 0.35) 前へ(); else { clearTimeout(タイマー); 次の行(); }
@@ -415,22 +494,66 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
   area.addEventListener("pointerup", 離す); area.addEventListener("pointercancel", 離す); area.addEventListener("pointerleave", e => { if (長押しした) 離す(e); });
   const キー = e => { if (e.key === "ArrowRight") { clearTimeout(タイマー); 次の行(); } else if (e.key === "ArrowLeft") 前へ(); else if (e.key === " ") { e.preventDefault(); $("pp").click(); } };
   document.addEventListener("keydown", キー);
-  止める道具.push(() => { clearTimeout(タイマー); clearTimeout(長押し); cancelAnimationFrame(数える); document.removeEventListener("keydown", キー); });
+  止める道具.push(() => {
+    clearTimeout(タイマー); clearTimeout(長押し); cancelAnimationFrame(数える); cancelAnimationFrame(見張り); document.removeEventListener("keydown", キー);
+    if (声 && !引き継ぐ) { 声.pause(); }
+  });
   if (知らせ) $("ht").textContent = 知らせ;
-  l = Math.min(l, S[i].lines.length - 1); 止まりを直す(); 描く(true); 待つ();
+  l = Math.min(l, S[i].lines.length - 1);
+
+  // 声を使う：タップの中で再生を始める（iPhone は、タップの外からは鳴らせない）
+  if (声を使う && 声あり()) {
+    章 = 声の章();
+    声 = new Audio();
+    声.preload = "auto"; 声.setAttribute("playsinline", ""); 声.src = D.audio.url;
+    $("cr").innerHTML = クレジット();
+    $("cr").className = "credit sl-credit";
+    $("ht").textContent = "右タップで次へ ・ 左で戻る ・ 長押しで止める（声も動きます）";
+    const 試し = Q.get("at") != null ? Number(Q.get("at")) : null;   // 試し用：?view=voice&at=秒 で、その秒に止めて見せる
+    const 始め = 試し != null ? 試し : (() => { const c = 章.find(x => x.i === i); return 位置を読む().mode === "voice" && 位置を読む().t > 1 && 番号 > 0 ? 位置を読む().t : (c ? (i === 0 ? 0 : c.t) : 0); })();
+    try { 声.currentTime = 始め; } catch (_) { /* 読みこみ前は、読めてから合わせる */ }
+    声.addEventListener("loadedmetadata", () => { if (Math.abs(声.currentTime - 始め) > 1) 声.currentTime = 始め; 声に合わせる(); }, { once: true });
+    声.onplay = 止まりを直す; 声.onpause = 止まりを直す;
+    声.onended = () => { 位置を書く({ i: N, done: true }); 引き継ぐ = false; おわりを出す(); };
+    声.onerror = () => 声なしに戻る("声を読みこめなかったので、字幕だけで流しています。");
+    const 回す = () => { if (!声) return; if (!声.paused) 声に合わせる(); 見張り = requestAnimationFrame(回す); };
+    見張り = requestAnimationFrame(回す);
+    描く(true);
+    $("tm").textContent = "0:00";
+    if (試し != null) { 声.addEventListener("loadedmetadata", () => { 声.currentTime = 試し; 声に合わせる(); }, { once: true }); 声.addEventListener("seeked", 声に合わせる); 声.load(); 止まりを直す(); return; }
+    声.play().then(止まりを直す).catch(() => { 止まりを直す(); $("ht").textContent = "▶ をおすと、声つきで流れます"; });
+    return;
+  }
+  $("cr").textContent = "声・BGM・効果音は、ホームの「今日の朝刊を見る」で流れます。" + 再利用の注意;
+  止まりを直す(); 描く(true); 待つ();
 }
 
-// ---- おわりの一覧
-function おわりを出す() {
+// ---- おわりの一覧（声が続いていれば、おさらいの字幕を声に合わせて出す）
+function おわりを出す(声, 章) {
   止める(); ctaを作る(true);
-  const S = D.slides;
+  const S = D.slides, N = S.length;
   const 終 = (D.end.lines && D.end.lines[0]) || { who: "pao", text: "ほな、ちょっと考えてみてな。" };
-  app.innerHTML = '<div class="sl end"><div class="in"><div class="endhd"><button class="x" id="home" aria-label="ホームへ">×</button><h2>以上、' + S.length + 'つの話題でした</h2></div>' +
+  const 吹き出し = 行 => '<div class="bb ' + (行.who === "pao" ? "p" : "h") + '"><span class="nm">' + 名前[行.who] + '</span><br>' + wbr(行.text) + (行.who === "pao" ? '<img src="img/zou.svg" alt="">' : "") + '</div>';
+  app.innerHTML = '<div class="sl end"><div class="in"><div class="endhd"><button class="x" id="home" aria-label="ホームへ">×</button><h2>以上、' + N + 'つの話題でした</h2></div>' +
     '<div class="endlist" id="el"></div>' +
-    '<div class="bubbles"><div class="bb p"><span class="nm">パオやん</span><br>' + wbr(終.text) + '<img src="img/zou.svg" alt=""></div></div>' +
+    '<div class="bubbles" id="eb">' + 吹き出し(終) + '</div>' +
     '<button class="btn g" id="again">もう一度、朝刊を見る</button></div></div>';
   document.getElementById("el").innerHTML = S.map((s, k) => '<button class="band ' + (s.p === "f" ? "u" : "j") + '" data-k="' + k + '"><span class="lb ' + (s.p === "f" ? "u" : "j") + '">' + (s.p === "f" ? "大学" : "人事") + '</span><br>' + wbr(s.full || s.ttl) + '</button>').join("");
-  document.getElementById("el").querySelectorAll("button").forEach(b => b.onclick = () => スライドを出す(Number(b.dataset.k)));
+  document.getElementById("el").querySelectorAll("button").forEach(b => b.onclick = () => 再生する("slides", { i: Number(b.dataset.k), t: 0 }, true));
   document.getElementById("home").onclick = ホームを出す;
-  document.getElementById("again").onclick = () => 再生する(動画あり() ? "video" : "slides", { i: 0, t: 0 });
+  document.getElementById("again").onclick = () => { 位置を書く({ i: 0, t: 0, done: false, mode: "voice" }); 再生する("slides", { i: 0, t: 0 }, true); };
+  if (声 && !声.ended && 章) {
+    // 声の残り（おさらいの1問など）を、吹き出しで流す。効果音（パオーン）は字幕にしない
+    const 残り = 章.filter(c => c.i >= N && !/^パオーン/.test(c.text));
+    let 前 = "", 見張り = null;
+    const 回す = () => {
+      let c = null; 残り.forEach(x => { if (x.t <= 声.currentTime + 0.05) c = x; });
+      const k = c ? c.t + c.text : "";
+      if (c && k !== 前) { 前 = k; document.getElementById("eb").innerHTML = 吹き出し({ who: c.who === "pao" || c.who === "パオやん" ? "pao" : "hana", text: c.text }); }
+      見張り = requestAnimationFrame(回す);
+    };
+    見張り = requestAnimationFrame(回す);
+    声.onended = () => cancelAnimationFrame(見張り);
+    止める道具.push(() => { cancelAnimationFrame(見張り); 声.pause(); });
+  }
 }
