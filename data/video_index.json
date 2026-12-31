@@ -1,6 +1,6 @@
 {
  "version": 1,
- "latest": "2026-12-31",
+ "latest": "2027-01-01",
  "repos": [
   {
    "name": "jinji-video-2026-H2",
@@ -9,6 +9,14 @@
    "to": "2026-12-31",
    "count": 3,
    "bytes": 9557880
+  },
+  {
+   "name": "jinji-video-2027-H1",
+   "base": "https://skillupjango-ux.github.io/jinji-video-2027-H1/",
+   "from": "2027-01-01",
+   "to": "2027-01-01",
+   "count": 1,
+   "bytes": 4138815
   }
  ],
  "days": {
@@ -27,6 +35,14 @@
    "url": "https://skillupjango-ux.github.io/jinji-video-2026-H2/2026-12-31.m4a",
    "kind": "audio",
    "bytes": 3484269
+  },
+  "2027-01-01": {
+   "audio": "https://skillupjango-ux.github.io/jinji-video-2027-H1/2027-01-01.m4a",
+   "audioBytes": 4138815,
+   "audioSeconds": 255.9,
+   "url": "https://skillupjango-ux.github.io/jinji-video-2027-H1/2027-01-01.m4a",
+   "kind": "audio",
+   "bytes": 4138815
   }
  }
 }
