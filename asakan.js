@@ -543,9 +543,10 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     const 要 = 行.find(x => x.who === "hana" && x.text.length >= 25) || 行[0] || { s: 0, e: 3 };
     // 声がその言葉に来たあたり（行の中の文字の位置から見積もる）
     const 当たり = hit => { if (!hit) return null; for (const x of 行) { const k = x.text.indexOf(hit); if (k >= 0) return x.s + k / Math.max(1, x.text.length) * (x.e - x.s) * 0.9 - 0.15; } return null; };
+    const 行頭 = hit => { if (!hit) return null; for (const x of 行) { if (x.text.indexOf(hit) >= 0) return x.s; } return null; };   // その言葉の入った行の頭の秒
     const hit = (s.key && (s.key.hit || s.key.word)) || (s.num && (s.num.hit || "")) || (s.pair && s.pair.rows[0] && s.pair.rows[0].hit) || (s.qa && s.qa.hitQ) || (s.steps && s.steps.items[0] && s.steps.items[0].hit) || "";
-    const 当 = 当たり(hit);
-    return { i: i, 声: 声の計画, 始: 始, 行: 行, 終: 終, 当たり: 当たり, 問始: 要.s, 問終: Math.max(要.s + 4.8, Math.min(当 == null ? 0 : 当 + 0.3, 要.s + 16)), 当: 当 == null ? 要.s + 2 : Math.max(0, 当) };
+    const 当 = s.pair ? (() => { const v = s.pair.rows.map(r => 当たり(r.hit)).filter(x => x != null); return v.length ? Math.min(...v) : null; })() : 当たり(hit);   // 2 段の比べは、早く話されるほうの段で計画を作る
+    return { i: i, 声: 声の計画, 始: 始, 行: 行, 終: 終, 当たり: 当たり, 行頭: 行頭, 問始: 要.s, 問終: Math.max(要.s + 4.8, Math.min(当 == null ? 0 : 当 + 0.3, 要.s + 16)), 当: 当 == null ? 要.s + 2 : Math.max(0, 当) };
   }
   function 局所() {
     if (!計画) return 0;
@@ -562,7 +563,15 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
     } else if (s.pair) {   // 2 段の比べ：枠は先に見え、声がその言葉に来た所で 1 段ずつ中身が入る（動くのは move の段だけ）
       const p = s.pair;
       st.className = "stage pair";
-      st.innerHTML = (p.label && p.label !== s.tag ? '<div class="nlb">' + wbr(p.label) + '</div>' : "") + p.rows.map((r, k) => '<div class="pr' + (r.move ? " mv" : "") + '" id="pr' + k + '"><span class="pc">' + wbr(r.cap) + '</span><span class="pt">' + wbr(r.text) + (r.move ? '<i class="ar" aria-hidden="true">→</i>' : "") + '</span></div>').join("");
+      // 強い段（白い札と下線）：move の段。どちらにも無ければ下の段、2 つとも付いていたら下だけ。link が change のときだけ、2 段の間に丸い下向き矢印
+      const 強 = p.rows[1] && p.rows[1].move ? 1 : (p.rows[0] && p.rows[0].move ? 0 : p.rows.length - 1);
+      const 字数 = x => Array.from(String(x || "")).length;
+      const 矢 = '<i class="pa" id="pa" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></i>';
+      舞台.強 = 強; 舞台.矢 = p.link === "change";
+      st.innerHTML = (p.label && p.label !== s.tag ? '<div class="nlb">' + wbr(p.label) + '</div>' : "") + p.rows.map((r, k) => {
+        const 長 = k === 強 ? 字数(r.text) >= 10 : 字数(r.text) >= 12;
+        return '<div class="pr' + (k === 強 ? " mv" : "") + '" id="pr' + k + '"><span class="pc' + (字数(r.cap) >= 6 ? " c6" : "") + '">' + esc(r.cap) + '</span><span class="pt' + (長 ? " s" : "") + '"><span class="u">' + wbr(r.text) + '</span></span>' + (k === 1 && 舞台.矢 ? 矢 : "") + '</div>';
+      }).join("");
     } else if (s.qa) {   // 問いと答え：問いの枠だけ先に出し、答えは隠す。答えの言葉で判が押される
       const q = s.qa;
       st.className = "stage qa";
@@ -585,7 +594,7 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
       else st.innerHTML = "";
     } else { st.className = "stage"; st.innerHTML = ""; return; }
     if (s.react === "surprise") st.insertAdjacentHTML("beforeend", '<img class="pop" id="pp2" src="img/zou.svg" alt=""><span class="star" id="sr">!</span>');
-    舞台 = { kp: $("kp"), kw: $("kw"), kq: $("kq"), nv: $("nv"), nvw: $("nvw"), dt: $("dt"), cq: $("cq"), cf: $("cf"), pop: $("pp2"), sr: $("sr"), 点: 0, 整形: 舞台.整形,
+    舞台 = { kp: $("kp"), kw: $("kw"), kq: $("kq"), nv: $("nv"), nvw: $("nvw"), dt: $("dt"), cq: $("cq"), cf: $("cf"), pop: $("pp2"), sr: $("sr"), 点: 0, 整形: 舞台.整形, 強: 舞台.強, 矢: $("pa"),
       行: [...st.querySelectorAll(".pr")], 段: [...st.querySelectorAll(".sp")], qq: $("qq"), qs: $("qs"), qm: $("qm"), qt: $("qt"), ql: $("ql") };
     if (舞台.dt) 舞台.dots = [...舞台.dt.children];
   }
@@ -615,7 +624,7 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
       舞台.kw.style.setProperty("--ul", 100 * e((t - Th - 0.35) / 0.8) + "%");
       舞台.kq.style.opacity = e((t - Th - 0.9) / 0.6);
     } else if (s.num) {   // A：数字や年月
-      const n = s.num, Tn = Math.min(Th, 0.5), u = e((t - Tn) / 1.0);   // 見出しの数とぶつからないよう、話題の頭で約1秒で数え終える
+      const n = s.num, u = e((t - Th) / 1.0);   // はじめは from を出して止め、声が hit の言葉に来た所から約1秒で数える（2027-01-01）
       if (n.kind === "count") 舞台.nv.textContent = 舞台.整形((n.from || 0) + (n.to - (n.from || 0)) * u);   // 小数の桁もそろえる（73.0 が 73 にならない）
       else if (n.kind === "plain") {   // 数え上げない数字：声がその言葉に来た所で、下から浮いて出る
         const f = e((t - Th) / 0.6);
@@ -628,18 +637,25 @@ function スライドを出す(番号, 知らせ, 開始行 = 0, 最初から止
         舞台.cq.style.opacity = 1 - clamp(f * 4);
         舞台.cf.style.opacity = f; 舞台.cf.style.transform = 控えめ ? "" : "perspective(450px) rotateX(" + (-85 * (1 - f)) + "deg)";
       }
-    } else if (s.pair) {   // 2 段の比べ：声がその段の言葉に来た所で中身が入る。move の段だけ矢印が出て、少し右へ動く
-      let 前 = -9;
+    } else if (s.pair) {   // 2 段の比べ：声がその段の言葉に来た所で、その段の中身が入る（上から順の決まりは無い。話す順に出し、並びはそのまま）。強い段は下線が引かれ、change のときは 2 段そろったあと矢印が出る
+      const 生 = s.pair.rows.map(r => P.当たり(r.hit));
+      const 時 = 生.map(v => v == null ? null : Math.max(0, v));
+      if (時[0] == null && 時[1] == null) { 時[0] = Th; 時[1] = Th + 1.8; }
+      else if (時[0] == null) 時[0] = 時[1] + 1.8;
+      else if (時[1] == null) 時[1] = 時[0] + 1.8;
+      if (Math.abs(時[0] - 時[1]) < 0.6) { if (時[0] <= 時[1]) 時[1] = 時[0] + 0.6; else 時[0] = 時[1] + 0.6; }
       s.pair.rows.forEach((r, k) => {
-        const T = Math.max(P.当たり(r.hit) == null ? Th + k * 1.8 : Math.max(0, P.当たり(r.hit)), 前 + 0.9); 前 = T;
+        const T = 時[k];
         const el = 舞台.行[k]; if (!el) return;
-        const x = e((t - T) / 0.5), m = r.move ? e((t - T - 0.35) / 0.7) : 0;
+        const x = e((t - T) / 0.5);
         el.style.setProperty("--o", x);
-        el.style.transform = 控えめ ? "" : "translate(" + 14 * m + "px," + 8 * (1 - x) + "px)";
-        el.style.setProperty("--m", m);
+        el.classList.toggle("ent", x > 0.3);
+        el.style.transform = 控えめ ? "" : "translateY(" + 8 * (1 - x) + "px)";
+        if (k === 舞台.強) el.style.setProperty("--ul", 100 * e((t - T - 0.35) / 0.6) + "%");
       });
+      if (舞台.矢) { const a = e((t - Math.max(時[0], 時[1]) - 0.3) / 0.25); 舞台.矢.style.opacity = a; 舞台.矢.style.transform = 控えめ ? "" : "scale(" + (0.6 + 0.4 * a) + ")"; }
     } else if (s.qa) {   // 問いと答え：問いの言葉で枠が出て、答えの言葉で判が押される
-      const q = s.qa, Tq = P.当たり(q.hitQ) == null ? Th : Math.max(0, P.当たり(q.hitQ)), Ta0 = P.当たり(q.hitA), Ta = Math.max(Ta0 == null ? Tq + 2.5 : Math.max(0, Ta0), Tq + 1.2);
+      const q = s.qa, Tq = P.当たり(q.hitQ) == null ? Th : Math.max(0, P.当たり(q.hitQ)), Ta0 = P.行頭(q.hitA), Ta = Math.max(Ta0 == null ? Tq + 2.5 : Math.max(0, Ta0), Tq + 1.2);   // 判は、答えの入った行の頭に合わせる（字幕は行の頭で全部出るので、判が遅れると先に読めてしまう）
       const a = e((t - Tq) / 0.5), b = 控えめ ? (t >= Ta ? 1 : 0) : clamp((t - Ta) / 0.4);
       if (舞台.ql) 舞台.ql.style.opacity = 1;
       舞台.qq.style.opacity = a; 舞台.qq.style.transform = 控えめ ? "" : "translateY(" + 8 * (1 - a) + "px)";

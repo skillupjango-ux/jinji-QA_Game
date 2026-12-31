@@ -62,6 +62,7 @@
    "ask": "何が新しい？",
    "pair": {
     "label": "試薬を入れる作業",
+    "link": "change",
     "rows": [
      {
       "cap": "これまで",
@@ -109,7 +110,24 @@
    ],
    "url": "https://news.web.nhk/newsweb/na/nd-20261215de92162",
    "source": "NHK",
-   "ask": "共学化はどうなる？"
+   "ask": "共学化はどうなる？",
+   "pair": {
+    "label": "金城学院大学",
+    "link": "side",
+    "rows": [
+     {
+      "cap": "経営移管",
+      "text": "見送り",
+      "hit": "見送られる"
+     },
+     {
+      "cap": "共学化",
+      "text": "1年前倒し",
+      "move": true,
+      "hit": "1年前倒し"
+     }
+    ]
+   }
   },
   {
    "p": "f",

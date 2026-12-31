@@ -3,7 +3,7 @@
 // ・画面（html・js・css・アイコン）は、ネットがあれば新しいものを取り、取れないときだけ前に取ったものを出す
 // ・動画・音声（video\・audio\）はためこまない（大きいので。ブラウザの普通の読みこみに任せる）
 // ・通知（Web Push）の受け口もここに書く（2026-12-30。zou-push-sw.js は作らないことにした。二重に出ないよう 1 か所だけ）
-const 版 = "zou-shell-v13";
+const 版 = "zou-shell-v15";
 const 画面 = ["asakan.html", "asakan.js", "asakan.css", "data.js", "manifest.webmanifest",
               "img/zou.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
