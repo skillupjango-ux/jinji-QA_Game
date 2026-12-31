@@ -8,7 +8,7 @@ const Q = new URLSearchParams(location.search);
 const app = document.getElementById("app");
 const ctaBox = document.getElementById("cta");
 const 番組名 = "パオタイムズ";   // 名前を変えるときは、ここと manifest.webmanifest・asakan.html・choukan_build.py の「題名」・send_push.py の「番組名」
-const 名前 = { hana: "ハナさん", pao: "パオやん" };
+const 名前 = { hana: "ハナちゃん", pao: "パオやん" };
 const 再利用の注意 = "音声・動画の再利用はできません。";
 
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
