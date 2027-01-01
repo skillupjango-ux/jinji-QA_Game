@@ -16,7 +16,7 @@
    "from": "2027-01-01",
    "to": "2027-01-01",
    "count": 1,
-   "bytes": 4138815
+   "bytes": 4138833
   }
  ],
  "days": {
@@ -38,11 +38,11 @@
   },
   "2027-01-01": {
    "audio": "https://skillupjango-ux.github.io/jinji-video-2027-H1/2027-01-01.m4a",
-   "audioBytes": 4138815,
+   "audioBytes": 4138833,
    "audioSeconds": 255.9,
    "url": "https://skillupjango-ux.github.io/jinji-video-2027-H1/2027-01-01.m4a",
    "kind": "audio",
-   "bytes": 4138815
+   "bytes": 4138833
   }
  }
 }
