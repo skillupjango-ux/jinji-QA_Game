@@ -63,9 +63,24 @@ function 学んだ日を数える(記録, 日, ひとつ前) {
   return true;
 }
 
-// 話題のまとめ（全員共通）
-function まとめ一覧を読む() {
-  return データを読む("data/summaries.json");
+// 辞典・問題・バックナンバーを積み上げ始める日（2027-01-01 に持ち主が決めた）。これより前の分は、集めない・出さない。
+// ここが決めている場所。publish.py・app_build.py は、この 1 行を start_day.py で読む（変えるときはここだけ）
+const 始まりの日 = "2027-01-01";
+
+// 話題のまとめ（全員共通）。始まりの日より前の経緯は出さない（経緯が無くなった話題は一覧から外す）
+async function まとめ一覧を読む() {
+  const 全部 = await データを読む("data/summaries.json");
+  const 絞った = [];
+  全部.forEach(function (まとめ) {
+    const 経緯 = (まとめ.経緯 || []).filter(function (出来事) {
+      return 出来事.日付 >= 始まりの日;
+    });
+    if (経緯.length === 0) {
+      return;
+    }
+    絞った.push(Object.assign({}, まとめ, { 経緯: 経緯, 収録件数: 経緯.length }));
+  });
+  return 絞った;
 }
 
 // ある話題の問題を、これまでの日の分から集める。

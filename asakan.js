@@ -53,7 +53,7 @@ async function 起動() {
   try {
     const [今, 索] = await Promise.all([
       読む("data/choukan/today.json"),
-      読む("data/choukan/index.json").then(j => j.items || []).catch(() => []),
+      読む("data/choukan/index.json").then(j => (j.items || []).filter(x => x.date >= 始まりの日)).catch(() => []),   // 始まりの日（data.js）より前のバックナンバーは出さない
     ]);
     索引 = 索;
     最新の日 = 今.date;
